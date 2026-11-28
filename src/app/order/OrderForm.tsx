@@ -92,6 +92,11 @@ export function OrderForm({
             <input id="subject_removal_date" name="subject_removal_date" type="date" className={input} />
           </div>
         </div>
+        <div>
+          <label className={label} htmlFor="listing">MLS number or listing link (optional)</label>
+          <input id="listing" name="listing" className={input} placeholder="e.g. 10312345 or https://www.realtor.ca/..." />
+          <p className="mt-1 text-xs text-slate-500">Helps us describe the property and its location. We don&apos;t use the asking price.</p>
+        </div>
       </fieldset>
 
       <fieldset className="space-y-4">

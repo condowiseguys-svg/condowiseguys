@@ -9,6 +9,8 @@ export type OrderContext = {
   unit_number: string | null;
   strata_plan: string | null;
   notes: string | null;
+  /** MLS number or listing link from the order form, if the buyer gave one. */
+  listing?: string | null;
 };
 
 const Rating = z.enum(["red", "amber", "green"]);

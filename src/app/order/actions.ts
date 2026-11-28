@@ -62,6 +62,7 @@ export async function createOrder(_prev: OrderFormState, form: FormData): Promis
       strata_plan: text(form, "strata_plan", 40) || null,
       subject_removal_date: subjectDate || null,
       notes: text(form, "notes", 2000) || null,
+      listing: text(form, "listing", 500) || null,
     })
     .select("id, upload_token")
     .single();

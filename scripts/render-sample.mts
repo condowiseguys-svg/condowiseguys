@@ -45,7 +45,7 @@ const segments: Segment[] = [
 
 const report: Report = {
   property_description:
-    "The subject is Strata Lot 403 (unit 1909) in Landmark 33, a residential high-rise tower in the Marina Pointe complex at 1009 Expo Boulevard, on the north shore of False Creek in downtown Vancouver. Marina Pointe is a sectioned strata of 535 lots (530 residential and 5 commercial) in several towers over a shared podium and underground parkade. The buildings are of concrete construction with rainscreen walls and were completed in about 1998. Common facilities documented in the package include a fitness centre, guest suites and a concierge. The complex is professionally managed.",
+    "The subject is Strata Lot 403 (unit 1909) in Landmark 33, a residential high-rise tower in the Marina Pointe complex at 1009 Expo Boulevard, on the north shore of False Creek in downtown Vancouver, close to the False Creek seawall, BC Place and Stadium–Chinatown SkyTrain station. Marina Pointe is a sectioned strata of 535 lots (530 residential and 5 commercial) in several towers over a shared podium and underground parkade. The buildings are of concrete construction with rainscreen walls and were completed in about 1998. Common facilities documented in the package include a fitness centre, guest suites and a concierge. The complex is professionally managed.",
   report_info: {
     newest_document: "council minutes April 14, 2026",
     newest_document_age: "7 months old",
@@ -60,13 +60,13 @@ const report: Report = {
         area: "building",
         rating: "red",
         why: "About $33.8 million of roof, podium, wall, piping and elevator renewals are forecast for 2026 to 2028, membrane leaks recur, and key engineering reports are not in the package.",
-        refs: ["11", "12"],
+        refs: ["12", "13"],
       },
       {
         area: "finances",
         rating: "red",
         why: "Reserves are small next to the work ahead, the contribution is below every funding scenario in the depreciation report, and the operating fund was in deficit.",
-        refs: ["6", "10"],
+        refs: ["7", "11"],
       },
       {
         area: "insurance_legal",
@@ -82,9 +82,9 @@ const report: Report = {
     "The 2025/26 operating year was running a deficit, membrane leaks recur across the complex, and the $75,000 water damage deductible can be charged to an owner. In the building's favour: concrete rainscreen construction, a current depreciation report and insurance appraisal, broad coverage, stable management, and no work orders or arrears for this lot.",
   ],
   before_you_remove_subjects: [
-    { action: "Obtain the 2026 AGM minutes, any SGM minutes and the 2026/27 budget.", why: "They show whether a levy or fee increase was approved after April 2026", ref: "7" },
-    { action: "Ask your lawyer or notary to obtain the Legal Disclosure the Form B refers to.", why: "The Form B says proceedings exist but the disclosure is missing", ref: "8" },
-    { action: "Ask for BMAC Engineering's findings on the membrane leaks and the full 2022 BECA.", why: "They set the scope and cost of the largest projects", ref: "12" },
+    { action: "Obtain the 2026 AGM minutes, any SGM minutes and the 2026/27 budget.", why: "They show whether a levy or fee increase was approved after April 2026", ref: "8" },
+    { action: "Ask your lawyer or notary to obtain the Legal Disclosure the Form B refers to.", why: "The Form B says proceedings exist but the disclosure is missing", ref: "9" },
+    { action: "Ask for BMAC Engineering's findings on the membrane leaks and the full 2022 BECA.", why: "They set the scope and cost of the largest projects", ref: "13" },
     { action: "Ask your insurance broker whether your unit owner policy would cover a $75,000 deductible chargeback.", why: "The bylaws let the strata charge it to the owner", ref: "14" },
     { action: "Have your lawyer or notary review the lease assignment for parking stall 451.", why: "The strata will not warrant the stall without the original agreement", ref: "15" },
   ],
@@ -94,21 +94,21 @@ const report: Report = {
       rating: "red",
       text: "The RDH update forecasts roof and deck membranes, the podium membrane, EIFS walls, re-piping and elevator modernization within three years. The estimates are Class D (plus or minus 50%) and mostly exclude soft costs, so actual costs could be higher.",
       pages: [418, 419, 427, 445, 465],
-      ref: "11",
+      ref: "12",
     },
     {
       title: "Reserves can't fund the work; levies or steep fee increases are projected",
       rating: "red",
       text: "The CRF was $2,082,521 at March 31, 2026, against forecast spending of tens of millions. The depreciation report projects levies under current funding; this is a projection, not an approved levy.",
       pages: [396, 429, 545],
-      ref: "7",
+      ref: "8",
     },
     {
       title: "Membrane leaks are recurring across the complex",
       rating: "red",
       text: "Minutes from May 2024 to April 2026 record leaks through patio, planter and roof membranes into at least 11 strata lots. Council asked an engineer in March 2026 whether they are systemic; the answer is not in the package.",
       pages: [164, 171, 191, 216],
-      ref: "12",
+      ref: "13",
     },
     {
       title: "A $75,000 water damage deductible can be charged to the owner",
@@ -183,14 +183,14 @@ const report: Report = {
   red_flags: Array.from({ length: 20 }, (_, i) => {
     const n = i + 1;
     const present: Record<number, [Report["red_flags"][number]["status"], string, string | null]> = {
-      2: ["partly", "The depreciation report says levies are unlikely to be avoided; council borrowed from the CRF in 2025.", "10"],
-      5: ["present", "Under current funding the CRF falls to the report's $100,000 floor in 2026.", "11"],
-      6: ["present", "The 2025/26 contribution is below every scenario in the report.", "10"],
-      7: ["present", "Membrane leaks recorded in many lots, 2024 to 2026.", "12"],
+      2: ["partly", "The depreciation report says levies are unlikely to be avoided; council borrowed from the CRF in 2025.", "11"],
+      5: ["present", "Under current funding the CRF falls to the report's $100,000 floor in 2026.", "12"],
+      6: ["present", "The 2025/26 contribution is below every scenario in the report.", "11"],
+      7: ["present", "Membrane leaks recorded in many lots, 2024 to 2026.", "13"],
       8: ["present", "A 2022 enclosure assessment and an engineer reviewing the leaks.", "15"],
-      11: ["present", "Roofs, podium membrane, elevators and piping are at or past their expected life.", "11"],
+      11: ["present", "Roofs, podium membrane, elevators and piping are at or past their expected life.", "12"],
       12: ["present", "Water damage deductible $75,000.", "14"],
-      16: ["partly", "Operating deficit of $157,215 after 11 months; no strata loan.", "10"],
+      16: ["partly", "Operating deficit of $157,215 after 11 months; no strata loan.", "11"],
       17: ["partly", "The full BECA and later engineering reviews are mentioned but not provided.", "16"],
       19: ["partly", "No minutes after April 14, 2026 and no 2026/27 budget.", "16"],
     };
@@ -230,9 +230,11 @@ const report: Report = {
     },
     {
       id: "bylaws",
-      reviewed: "Bylaws revised July 15, 2025 and rules revised June 10, 2025.",
-      conclusion: "The bylaws are typical for a downtown tower; one provision on owner responsibility for windows and balconies deserves clarification.",
+      reviewed: "Bylaws revised July 15, 2025 and rules revised June 10, 2025, and public sources on provincial and City of Vancouver rules.",
+      conclusion: "The bylaws are typical for a downtown tower; one provision on owner responsibility for windows and balconies deserves clarification. Short-term rental is limited by the bylaws and by provincial and city rules.",
       items: [
+        { text: "Provincial rule: under BC's Short-Term Rental Accommodations Act, short-term rentals in Vancouver are limited to the host's principal residence (plus one secondary suite). From public sources.", rating: "green", evidence: "documented", pages: [] },
+        { text: "Municipal rule: the City of Vancouver requires a business licence for any short-term rental. From public sources.", rating: "green", evidence: "documented", pages: [] },
         { text: "Bylaw 8(2) can be read as making owners responsible for windows, doors and balconies that are part of a strata lot; ask how council applies it.", rating: "amber", evidence: "interpretation", pages: [22, 27] },
         { text: "Short-term rentals are prohibited except homestay students; long-term rentals are allowed. Smoking is prohibited everywhere, including inside units.", rating: "green", evidence: "documented", pages: [23, 52] },
         { text: "One pet per lot, registered within 30 days. Renovations to structure, windows, plumbing, electrical or heating need written approval.", rating: "green", evidence: "documented", pages: [23, 24, 44] },
@@ -287,6 +289,7 @@ const report: Report = {
     "How does council apply bylaw 8(2) to windows, doors and balconies?",
   ],
   service_signals: { depreciation_report: "current", insurance_appraisal: "current" },
+  public_sources: ["https://www2.gov.bc.ca/gov/content/housing-tenancy/short-term-rentals", "https://vancouver.ca/doing-business/short-term-rentals.aspx"],
 };
 
 // The fixture must pass the automated structure and rating checks (figure checks need real notes).

@@ -117,6 +117,18 @@ export default async function AdminOrderPage({
           {STATUS_LABEL[order.status] ?? order.status}
         </span>
       </div>
+      {order.listing && (
+        <p className="text-sm text-slate-600">
+          Listing:{" "}
+          {/^https?:\/\//i.test(order.listing) ? (
+            <a href={order.listing} className="underline" target="_blank" rel="noreferrer">
+              {order.listing}
+            </a>
+          ) : (
+            order.listing
+          )}
+        </p>
+      )}
       {order.notes && <p className="rounded-lg bg-white p-4 text-sm text-slate-700 ring-1 ring-slate-200">“{order.notes}”</p>}
 
       <Card title={`Open issues (${openIssues.length})`}>

@@ -16,6 +16,7 @@ const BANNED: [RegExp, string][] = [
   [/\b(?:is|are) (?:structurally sound|free of mould|code[- ]compliant|safe)\b/i, "states a building condition the review cannot establish"],
   [/\b(?:buy|purchase|get) (?:loss assessment|additional|extra) (?:coverage|insurance)\b/i, "tells the buyer to buy an insurance product (say what to ask the broker)"],
   [/\b(?:value of the unit|unit's value|market value|offer (?:less|more)|lower the price|reduce the price)\b/i, "may comment on value or price"],
+  [/\b(?:assessed value|assessment value|list(?:ing)? price|asking price|sold for|sale price|price per square foot|market (?:conditions|trends?))\b/i, "refers to value, price or the market (Brian's rule: no reference to valuation)"],
   [/\bthe AI (?:has )?(?:determined|found|concluded)\b/i, "uses the phrase 'the AI has determined'"],
   [/\b(?:alarming|catastrophic|disastrous|shocking)\b/i, "uses alarmist language"],
 ];
@@ -70,7 +71,8 @@ export function checkReport(report: Report, notesText: string, missing: string[]
   // 2. Page references on rated items.
   report.analysis.forEach((a) =>
     a.items.forEach((it, i) => {
-      if (!it.pages.length && it.rating !== "green") problems.push(`section ${a.id} item ${i + 1} cites no pages`);
+      // Section 6 may cite public sources (location research) rather than package pages.
+      if (!it.pages.length && it.rating !== "green" && a.id !== "bylaws") problems.push(`section ${a.id} item ${i + 1} cites no pages`);
     }),
   );
 
@@ -78,7 +80,7 @@ export function checkReport(report: Report, notesText: string, missing: string[]
   const items = report.analysis.flatMap((a) => a.items);
   const greenShare = items.length ? items.filter((x) => x.rating === "green").length / items.length : 1;
   if (items.length > 10 && greenShare < 0.3)
-    problems.push("fewer than 30% of the items in sections 10 to 15 are GREEN; check that ratings follow the thresholds and are supported by the documents");
+    problems.push("fewer than 30% of the items in sections 6 and 11 to 15 are GREEN; check that ratings follow the thresholds and are supported by the documents");
 
   // 3. Approved levies distinguished from proposed or forecast ones.
   const approved = report.levies.some((l) => l.status === "approved");
@@ -91,7 +93,7 @@ export function checkReport(report: Report, notesText: string, missing: string[]
     report.levy_comment,
   ].join("\n");
   if (!approved && /\b(?:approved (?:a )?special levy|special levy (?:was|has been|is) approved|levy (?:was|has been) (?:approved|passed|voted))\b/i.test(highlights))
-    problems.push("the highlights call a levy approved, but no approved levy is listed in section 7; keep forecasts and approvals apart");
+    problems.push("the highlights call a levy approved, but no approved levy is listed in section 8; keep forecasts and approvals apart");
   if (/\b(?:will|must) (?:need to )?(?:impose|pass|levy|face) (?:a )?special levy\b|\bspecial levy (?:is|will be) (?:certain|inevitable|unavoidable)\b/i.test(highlights) && !approved)
     problems.push("the report predicts a special levy as certain although none is approved; describe it as a projected shortfall");
 
