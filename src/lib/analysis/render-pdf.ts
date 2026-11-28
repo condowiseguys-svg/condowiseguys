@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB }
 import { founder, reviewScope } from "@/lib/site";
 import { DOC_TYPE_LABEL, TOP_RED_FLAGS } from "./checklist";
 import type { Segment } from "./classify";
-import { ANALYSIS_IDS, SECTION_TITLES, analysisSection, byRating, type Report } from "./compose";
+import { ANALYSIS_IDS, SECTION_TITLES, analysisSection, byRating, type AnalysisId, type Report } from "./compose";
 import { aboutDollars, deriveMetrics, money, parseDollars } from "./derive";
 import { LOGO_JPEG_BASE64 } from "./logo";
 import { relatedServiceNotes } from "./related-services";
@@ -241,7 +241,10 @@ const firstYear = (s: string) => {
 };
 
 /** Section 20: each item is a bold lead-in, then the body. */
-export function scopeText(meta: Pick<ReportMeta, "buyerName" | "propertyAddress" | "unitNumber" | "strataPlan" | "ocrPages" | "professionallyReviewed" | "tier" | "totalPages">) {
+export function scopeText(
+  meta: Pick<ReportMeta, "buyerName" | "propertyAddress" | "unitNumber" | "strataPlan" | "ocrPages" | "professionallyReviewed" | "tier" | "totalPages">,
+  researched = false,
+) {
   const lot = [meta.unitNumber ? `unit ${meta.unitNumber}` : null, meta.propertyAddress, meta.strataPlan ? `strata plan ${meta.strataPlan}` : null]
     .filter(Boolean)
     .join(", ");
@@ -258,11 +261,11 @@ export function scopeText(meta: Pick<ReportMeta, "buyerName" | "propertyAddress"
     ],
     [
       "Scope of work",
-      `We read all ${meta.totalPages} pages provided${meta.ocrPages ? `, including ${meta.ocrPages} scanned pages read by text recognition` : ""}, and reviewed them against the Condo Wise Guys BC strata checklist and the 20 red flags in our Condo Buyers Guide. AI software assisted with document extraction, analysis and drafting under the direction of ${founder.name}. Figures marked "derived" were calculated by our software from the cited figures, by the method shown. ${check}`,
+      `We read all ${meta.totalPages} pages provided${meta.ocrPages ? `, including ${meta.ocrPages} scanned pages read by text recognition` : ""}, and reviewed them against the Condo Wise Guys BC strata checklist and the 20 red flags in our Condo Buyers Guide. AI software assisted with document extraction, analysis and drafting under the direction of ${founder.name}. Figures marked "derived" were calculated by our software from the cited figures, by the method shown.${researched ? " We also searched public sources for information about the location and the provincial and municipal rules that apply; they are listed in section 19 and were not independently verified." : ""} ${check}`,
     ],
     [
       "Not included",
-      `We did not contact the strata corporation, its manager, its council or the seller, search title, audit the financial statements, or check the documents against any other source. ${reviewScope.full.join(" ")}`,
+      `We did not contact the strata corporation, its manager, its council or the seller, search title, audit the financial statements, or verify the documents against any other source. ${reviewScope.full.join(" ")}`,
     ],
     [
       "Assumptions",
@@ -387,8 +390,44 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     L.text(`Source: ${cite(f.pages) || "see detail"}. More in section ${f.ref}.`, { x: M + 68, size: 8, color: MUTED, gap: 7 });
   }
 
-  // ---------------------------------------------------------------- 6. Key numbers
-  L.heading(H_(6));
+  // ---------------------------------------------------------------- 6 and 11 to 15. Analysis
+  const analysisSectionPdf = (id: AnalysisId) => {
+    const n = analysisSection(id);
+    const s = report.analysis.find((x) => x.id === id);
+    L.heading(H_(n));
+    if (!s) {
+      none("The documents provided did not cover this area; see section 16.");
+      return;
+    }
+    L.text(`Reviewed: ${s.reviewed}`, { size: 8.5, color: MUTED, gap: 3 });
+    L.text(s.conclusion, { size: 10, gap: 5 });
+    if (id === "financial") {
+      L.text(report.financial_interpretation, { size: 10, gap: 5 });
+      if (fig.fee_history.length > 1)
+        L.table(["Year", "This lot's monthly fee", "Source"], fig.fee_history.map((h) => [h.year, dollars2(h.monthly_fee), cite(h.pages)]), [120, 160, CONTENT_W - 280]);
+    }
+    if (id === "minutes" && report.issues.length) {
+      L.text("Recurring and unresolved matters", { size: 9.5, font: bold, color: NAVY, gap: 2 });
+      const status = { open: "Open", in_progress: "In progress", resolved: "Resolved", unknown: "Unknown" } as const;
+      L.table(
+        ["Matter", "First", "Last", "Status", "Cost", "Source"],
+        report.issues.slice(0, 10).map((x) => [x.issue, x.first_recorded, x.last_recorded, `${status[x.status]}: ${x.status_note}`, x.cost ?? "Not stated", cite(x.pages)]),
+        [118, 52, 52, 140, 60, CONTENT_W - 422],
+      );
+    }
+    byRating(s.items).forEach((it) =>
+      L.tagged(it.text + (it.evidence === "interpretation" ? " (Our analysis.)" : ""), TAG[it.rating], cite(it.pages) || (id === "bylaws" ? "public sources listed in section 19" : "")),
+    );
+    if (id === "other" && report.conflicts.length) {
+      L.text("Where the documents disagree", { size: 9.5, font: bold, color: NAVY, gap: 2 });
+      report.conflicts.forEach((c) => L.bullet(c.what, cite(c.pages)));
+    }
+  };
+
+  analysisSectionPdf("bylaws");
+
+  // ---------------------------------------------------------------- 7. Key numbers
+  L.heading(H_(7));
   const kn: string[][] = [];
   if (fig.monthly_fee) kn.push(["Strata fee for this lot", `${dollars2(fig.monthly_fee.amount)} a month`, `${fig.monthly_fee.as_of}; ${cite(fig.monthly_fee.pages)}`]);
   if (shareText && d.share) kn.push(["Unit entitlement", `${fig.lot_entitlement} of ${fig.total_entitlement!.toLocaleString("en-CA")}`, `This lot pays ${pct(d.share)} of strata-wide costs [derived]`]);
@@ -408,8 +447,8 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
   if (kn.length) L.table(["Measure", "Amount", "Source or basis"], kn, [190, 110, CONTENT_W - 300]);
   else none("The documents provided did not give the key financial figures; see section 16.");
 
-  // ---------------------------------------------------------------- 7. Special levies
-  L.heading(H_(7));
+  // ---------------------------------------------------------------- 8. Special levies
+  L.heading(H_(8));
   const levyRows = report.levies.map((l) => ({ ...l, total: parseDollars(l.strata_total), year: firstYear(l.period) }));
   if (levyRows.length)
     L.table(
@@ -439,7 +478,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
       coo.push([
         `"${fig.recommended_contribution.scenario}" funding adopted`,
         `${aboutDollars(d.feeIfRecommended)} a month`,
-        "Lower; see section 11",
+        "Lower; see section 12",
         `The CRF part of the fee goes from ${dollars2(d.lotMonthlyCrfNow ?? 0)} to ${aboutDollars(d.lotMonthlyCrfRecommended ?? 0)} [derived]`,
       ]);
     L.text(`What it could mean for this lot, ${today.getFullYear()} to ${today.getFullYear() + 2}`, { size: 9.5, font: bold, color: NAVY, gap: 2 });
@@ -453,8 +492,8 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     { size: 8.5, color: MUTED, gap: 6 },
   );
 
-  // ---------------------------------------------------------------- 8. Form B
-  L.heading(H_(8));
+  // ---------------------------------------------------------------- 9. Form B
+  L.heading(H_(9));
   if (report.form_b.length)
     L.table(
       ["Item", "Answer", "Rating", "Source"],
@@ -463,8 +502,8 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     );
   else none("No Form B Information Certificate was found in the documents provided. A current Form B is listed in section 16.");
 
-  // ---------------------------------------------------------------- 9. Red flag check
-  L.heading(H_(9));
+  // ---------------------------------------------------------------- 10. Red flag check
+  L.heading(H_(10));
   L.text("The 20 red flags from our Condo Buyers Guide, checked against the documents provided. RED: present; AMBER: partly present or a question to settle; GREEN: not shown in the documents reviewed.", {
     size: 8.5,
     color: MUTED,
@@ -480,37 +519,8 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     [20, 200, CONTENT_W - 260, 40],
   );
 
-  // ---------------------------------------------------------------- 10 to 15. Analysis
-  for (const id of ANALYSIS_IDS) {
-    const n = analysisSection(id);
-    const s = report.analysis.find((x) => x.id === id);
-    L.heading(H_(n));
-    if (!s) {
-      none("The documents provided did not cover this area; see section 16.");
-      continue;
-    }
-    L.text(`Reviewed: ${s.reviewed}`, { size: 8.5, color: MUTED, gap: 3 });
-    L.text(s.conclusion, { size: 10, gap: 5 });
-    if (id === "financial") {
-      L.text(report.financial_interpretation, { size: 10, gap: 5 });
-      if (fig.fee_history.length > 1)
-        L.table(["Year", "This lot's monthly fee", "Source"], fig.fee_history.map((h) => [h.year, dollars2(h.monthly_fee), cite(h.pages)]), [120, 160, CONTENT_W - 280]);
-    }
-    if (id === "minutes" && report.issues.length) {
-      L.text("Recurring and unresolved matters", { size: 9.5, font: bold, color: NAVY, gap: 2 });
-      const status = { open: "Open", in_progress: "In progress", resolved: "Resolved", unknown: "Unknown" } as const;
-      L.table(
-        ["Matter", "First", "Last", "Status", "Cost", "Source"],
-        report.issues.slice(0, 10).map((x) => [x.issue, x.first_recorded, x.last_recorded, `${status[x.status]}: ${x.status_note}`, x.cost ?? "Not stated", cite(x.pages)]),
-        [118, 52, 52, 140, 60, CONTENT_W - 422],
-      );
-    }
-    byRating(s.items).forEach((it) => L.tagged(it.text + (it.evidence === "interpretation" ? " (Our analysis.)" : ""), TAG[it.rating], cite(it.pages)));
-    if (id === "other" && report.conflicts.length) {
-      L.text("Where the documents disagree", { size: 9.5, font: bold, color: NAVY, gap: 2 });
-      report.conflicts.forEach((c) => L.bullet(c.what, cite(c.pages)));
-    }
-  }
+  // ---------------------------------------------------------------- 11 to 15. Analysis
+  for (const id of ANALYSIS_IDS) if (id !== "bylaws") analysisSectionPdf(id);
 
   // ---------------------------------------------------------------- 16. Documents to ask for
   L.heading(H_(16));
@@ -542,10 +552,15 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     [110, 270, CONTENT_W - 380],
   );
   if (dup.length) L.text(`Duplicate copies, reviewed once: ${cite(dup.flatMap(span), 8)}.`, { size: 8.5, color: MUTED, gap: 6 });
+  const sources = report.public_sources ?? [];
+  if (sources.length) {
+    L.text("Public sources consulted for the location and the provincial and municipal rules (section 1 and section 6):", { size: 9.5, font: bold, color: NAVY, gap: 2 });
+    sources.forEach((u) => L.bullet(u, ""));
+  }
 
   // ---------------------------------------------------------------- 20. Scope
   L.heading(H_(20));
-  for (const [label, body] of scopeText(meta)) {
+  for (const [label, body] of scopeText(meta, sources.length > 0)) {
     L.text(label, { size: 9.5, font: bold, color: NAVY, gap: 1 });
     L.text(body, { size: 9, gap: 5 });
   }

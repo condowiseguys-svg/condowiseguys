@@ -37,14 +37,14 @@ Every report should follow the same general structure:
 3. Executive Summary
 4. Before You Remove Subjects
 5. Top Findings
-6. Key Numbers
-7. Special Levies: Approved, Proposed and Forecast
-8. Form B Review
-9. Red Flag Check – Condo Buyers Guide
-10. Financial Health – Budget, Fees, Operating Results and Reserves
-11. Depreciation Report and Major Projects
-12. Meeting Minutes – Projects, Leaks, Disputes and Significant Events
-13. Bylaws and Rules That Affect You
+6. Bylaws, Rules and Laws That Affect You
+7. Key Numbers
+8. Special Levies: Approved, Proposed and Forecast
+9. Form B Review
+10. Red Flag Check – Condo Buyers Guide
+11. Financial Health – Budget, Fees, Operating Results and Reserves
+12. Depreciation Report and Major Projects
+13. Meeting Minutes – Projects, Leaks, Disputes and Significant Events
 14. Insurance Coverage and Deductibles
 15. Building Condition, Legal Matters and Other Documents
 16. Documents to Ask For
@@ -53,6 +53,8 @@ Every report should follow the same general structure:
 19. Documents Reviewed
 20. Scope of Work, Assumptions and Limiting Conditions
 21. Certification
+
+(Changed by Brian A. Hill, November 28, 2026: Bylaws and Rules moved up to section 6, ahead of the financial sections, and widened to cover the provincial and municipal rules that affect the unit.)
 
 Sections may be shortened where appropriate, but the overall organization should remain consistent. Do not remove sections merely because there are no significant findings.
 
@@ -78,6 +80,8 @@ The description should be neutral and informative. It is not a building conditio
 Do not invent building characteristics, construction details, amenities, age, unit counts or site information. Use the documents provided and undertake additional research where appropriate and authorized.
 
 Keep this section relatively short. It should establish what the property is before the reader proceeds to the analysis.
+
+Where public information is available, the description may also cover the location and its setting (neighbourhood, municipality, what is nearby), drawn from public sources such as municipal and provincial websites and the MLS listing the purchaser provides. Public sources are listed in Documents Reviewed. Listing remarks about price or value are never used. (Added by Brian A. Hill, November 28, 2026.)
 
 ## Executive Summary
 

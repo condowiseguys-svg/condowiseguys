@@ -16,6 +16,7 @@ import { makeCiter, numberPages } from "./pages";
 import { mapLimit } from "./pool";
 import { REVIEW_CHECKLIST } from "./qc";
 import { renderReportPdf } from "./render-pdf";
+import { researchLocation, type LocationResearch } from "./research";
 import { groupChunks, reviewGroup, type GroupReview, type OrderContext } from "./review";
 
 type OrderRow = OrderContext & {
@@ -40,7 +41,7 @@ function contactEmail() {
 async function loadOrder(orderId: string) {
   const { data, error } = await supabaseAdmin()
     .from("orders")
-    .select("id, status, tier, buyer_name, property_address, unit_number, strata_plan, notes, processing_run_id, submission_count")
+    .select("id, status, tier, buyer_name, property_address, unit_number, strata_plan, notes, listing, processing_run_id, submission_count")
     .eq("id", orderId)
     .single();
   if (error || !data) throw error ?? new Error("Order not found");
@@ -116,7 +117,20 @@ export async function draftReport(orderId: string, submission: number, runId: st
   }));
   await logEvent(orderId, "system", "analysis_reviewed", { groups: reviews.length });
 
-  // 4. Write the report.
+  // 4. Research the location in public sources (never stops the report if it fails).
+  const today = new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Vancouver" });
+  const research = await cachedStep<LocationResearch | null>(path("research"), () =>
+    researchLocation({
+      orderId,
+      costKey: `claude:research:${orderId}:s${submission}`,
+      address: order.property_address,
+      unit: order.unit_number,
+      listing: order.listing ?? null,
+      today,
+    }),
+  );
+
+  // 5. Write the report.
   const report = await cachedStep<Report>(path(`report-${runSlug}`), () =>
     composeReport({
       orderId,
@@ -126,12 +140,13 @@ export async function draftReport(orderId: string, submission: number, runId: st
       segments,
       reviews,
       missing,
-      today: new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Vancouver" }),
+      today,
       unreadablePages: unreadable,
+      research,
     }),
   );
 
-  // 5. Draw the PDF and save it as a draft version. The draft date is fixed by the saved
+  // 6. Draw the PDF and save it as a draft version. The draft date is fixed by the saved
   // step so a retry produces the same file.
   const meta = await cachedStep(path(`meta-${runSlug}`), async () => ({ preparedOn: new Date().toISOString() }));
   // Brian checks and approves every report except Standard ones sent automatically; only
@@ -217,7 +232,7 @@ export async function routeDraft(
             : []),
           order.tier === "expert"
             ? "Expert review: confirm the ratings, the financial interpretation and the executive summary, then approve to sign."
-            : "Standard release check (10 to 15 minutes): sections 2, 5, 6 and 7 (overall assessment, top findings, key numbers, levies) against their source pages.",
+            : "Standard release check (10 to 15 minutes): sections 2, 5, 7 and 8 (overall assessment, top findings, key numbers, levies) against their source pages.",
           `Final quality control (report standard):<br>${REVIEW_CHECKLIST.map((c, i) => `${i + 1}. ${escapeHtml(c)}`).join("<br>")}`,
           "Before approving, please check by hand:",
           `&bull; every top finding, key number and levy figure against the pages they cite;<br>&bull; the scanned pages, which were read by text recognition: ${escapeHtml(

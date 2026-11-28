@@ -4,6 +4,7 @@ import { RATING_METHOD, TOP_RED_FLAGS } from "./checklist";
 import type { Segment } from "./classify";
 import { FiguresSchema } from "./derive";
 import { checkReport } from "./qc";
+import { describeResearch, researchSources, type LocationResearch } from "./research";
 import { describeSegments, type GroupReview, type OrderContext } from "./review";
 
 /**
@@ -17,6 +18,7 @@ export const SECTION_TITLES = [
   "Executive Summary",
   "Before You Remove Subjects",
   "Top Findings",
+  "Bylaws, Rules and Laws That Affect You",
   "Key Numbers",
   "Special Levies: Approved, Proposed and Forecast",
   "Form B Review",
@@ -24,7 +26,6 @@ export const SECTION_TITLES = [
   "Financial Health – Budget, Fees, Operating Results and Reserves",
   "Depreciation Report and Major Projects",
   "Meeting Minutes – Projects, Leaks, Disputes and Significant Events",
-  "Bylaws and Rules That Affect You",
   "Insurance Coverage and Deductibles",
   "Building Condition, Legal Matters and Other Documents",
   "Documents to Ask For",
@@ -35,16 +36,21 @@ export const SECTION_TITLES = [
   "Certification",
 ] as const;
 
-/** The analysis sections 10 to 15, each with its reviewed line and rated items. */
-export const ANALYSIS_IDS = ["financial", "depreciation", "minutes", "bylaws", "insurance", "other"] as const;
+/**
+ * The analysis sections, each with its reviewed line and rated items. Bylaws come right after
+ * the Top Findings (Brian, November 28, 2026: what the purchaser can and can't do with the
+ * home comes before the finances); the others are sections 11 to 15.
+ */
+export const ANALYSIS_IDS = ["bylaws", "financial", "depreciation", "minutes", "insurance", "other"] as const;
 export type AnalysisId = (typeof ANALYSIS_IDS)[number];
-export const analysisSection = (id: AnalysisId) => 10 + ANALYSIS_IDS.indexOf(id);
+const ANALYSIS_SECTION: Record<AnalysisId, number> = { bylaws: 6, financial: 11, depreciation: 12, minutes: 13, insurance: 14, other: 15 };
+export const analysisSection = (id: AnalysisId) => ANALYSIS_SECTION[id];
 
 export const Rating = z.enum(["red", "amber", "green"]);
 export type RatingValue = z.infer<typeof Rating>;
 const Evidence = z.enum(["documented", "interpretation"]);
 
-const Ref = z.string().describe("The report section with the detail, as a number from 6 to 17, e.g. '11' or '14'");
+const Ref = z.string().describe("The report section with the detail, as a number from 6 to 17, e.g. '6', '11' or '14'");
 
 const Item = z.object({
   text: z.string().describe("The point in plain language, 1 to 3 sentences, with dates and amounts"),
@@ -57,7 +63,7 @@ export const ReportSchema = z.object({
   property_description: z
     .string()
     .describe(
-      "Section 1. A concise, factual paragraph of 60 to 120 words in the style of an appraisal or depreciation report: address and location, type of development, approximate age or year built, number of buildings and strata lots, general characteristics and common facilities, only as documented. Neutral; not a condition assessment. Say 'not stated in the documents' rather than guess.",
+      "Section 1. A concise, factual description of 80 to 150 words in the style of an appraisal or depreciation report: address, the location and its setting (neighbourhood, municipality, what is nearby), type of development, approximate age or year built, number of buildings and strata lots, general characteristics and common facilities. Use the strata documents and the location research; never guess, and leave out what neither source confirms. Neutral; not a condition assessment, and no reference to value, price or the market.",
     ),
   report_info: z.object({
     newest_document: z.string().describe("The newest dated document in the package and its date, e.g. 'council minutes April 14, 2026'"),
@@ -101,7 +107,7 @@ export const ReportSchema = z.object({
   figures: FiguresSchema,
   key_numbers_other: z
     .array(z.object({ label: z.string(), value: z.string().describe("As the documents give it, with its date"), pages: z.array(z.number()) }))
-    .describe("Section 6. Up to 6 other key numbers not covered by figures, e.g. insurance premium, earthquake deductible, arrears, operating fund balance"),
+    .describe("Section 7. Up to 6 other key numbers not covered by figures, e.g. insurance premium, earthquake deductible, arrears, operating fund balance"),
   levies: z
     .array(
       z.object({
@@ -112,10 +118,10 @@ export const ReportSchema = z.object({
         pages: z.array(z.number()),
       }),
     )
-    .describe("Section 7. Special levies approved, proposed or forecast; the unit's share is calculated by the software from unit entitlement"),
+    .describe("Section 8. Special levies approved, proposed or forecast; the unit's share is calculated by the software from unit entitlement"),
   levy_comment: z
     .string()
-    .describe("Section 7. Two to three sentences: what is approved versus only proposed or forecast, and anything that changes how levies would be shared (sections, forecast assumptions). If none were found, say so."),
+    .describe("Section 8. Two to three sentences: what is approved versus only proposed or forecast, and anything that changes how levies would be shared (sections, forecast assumptions). If none were found, say so."),
   form_b: z
     .array(
       z.object({
@@ -125,7 +131,7 @@ export const ReportSchema = z.object({
         pages: z.array(z.number()),
       }),
     )
-    .describe("Section 8. The Form B line by line; empty if there was no Form B"),
+    .describe("Section 9. The Form B line by line; empty if there was no Form B"),
   red_flags: z
     .array(
       z.object({
@@ -135,7 +141,7 @@ export const ReportSchema = z.object({
         ref: Ref.nullable(),
       }),
     )
-    .describe("Section 9. All 20 of the Condo Buyers Guide's Top 20 Red Flags, in order"),
+    .describe("Section 10. All 20 of the Condo Buyers Guide's Top 20 Red Flags, in order"),
   analysis: z
     .array(
       z.object({
@@ -148,12 +154,12 @@ export const ReportSchema = z.object({
       }),
     )
     .describe(
-      "Sections 10 to 15, one entry for each id in order: financial (10), depreciation (11), minutes (12), bylaws (13), insurance (14), other (15: building condition reports, legal matters, title, parking, engineering and other documents, and Okanagan checks such as short-term rental rules, rental pools, wildfire, flood and bare land infrastructure)",
+      "Sections 6 and 11 to 15, one entry for each id in order: bylaws (6: bylaws and rules, and the provincial and municipal rules in the location research that affect how the unit can be used, such as short-term rental and rental rules), financial (11), depreciation (12), minutes (13), insurance (14), other (15: building condition reports, legal matters, title, parking, engineering and other documents, and Okanagan checks such as short-term rental rules, rental pools, wildfire, flood and bare land infrastructure)",
     ),
   financial_interpretation: z
     .string()
     .describe(
-      "Section 10. What the reserve position, funding plan and fee, contribution, insurance and operating trends mean for this purchaser, 3 to 5 sentences. A large CRF is not automatically healthy: weigh it against the work ahead and its timing.",
+      "Section 11. What the reserve position, funding plan and fee, contribution, insurance and operating trends mean for this purchaser, 3 to 5 sentences. A large CRF is not automatically healthy: weigh it against the work ahead and its timing.",
     ),
   issues: z
     .array(
@@ -167,7 +173,7 @@ export const ReportSchema = z.object({
         pages: z.array(z.number()),
       }),
     )
-    .describe("Section 12. Recurring or unresolved matters across the minutes, most material first, at most 10"),
+    .describe("Section 13. Recurring or unresolved matters across the minutes, most material first, at most 10"),
   conflicts: z.array(z.object({ what: z.string(), pages: z.array(z.number()) })).describe("Section 15. Where documents disagree"),
   documents_to_request: z.array(z.object({ document: z.string(), why: z.string() })).describe("Section 16. At most 8, most important first"),
   questions: z
@@ -181,7 +187,7 @@ export const ReportSchema = z.object({
     .describe("Two status flags used for section 18 (related services)."),
 });
 /** The report as written, plus any automated-check problems that remained after the rewrite. */
-export type Report = z.infer<typeof ReportSchema> & { qc_problems?: string[] };
+export type Report = z.infer<typeof ReportSchema> & { qc_problems?: string[]; public_sources?: string[] };
 
 const RATING_ORDER: Record<RatingValue, number> = { red: 0, amber: 1, green: 2 };
 export const worstRating = (ratings: RatingValue[]): RatingValue | null =>
@@ -204,6 +210,7 @@ Never leave a section out. Where a section has no material findings, say briefly
 
 Rules:
 - Use only facts in the notes. Never invent numbers, dates, page references, quotations or building details. Keep the page numbers from the notes.
+- The location research comes from public web sources, not the strata documents. Use it only for the property description (section 1) and for provincial and municipal rules in section 6; give such items no package pages, say they come from public sources, and never let it override the documents. Where it conflicts with the documents, prefer the documents.
 - Distinguish clearly between documented facts, your professional analysis, projections, assumptions and matters requiring confirmation.
 - figures: copy each figure exactly from the notes as a plain number with its pages. Leave a figure null if the notes don't give it. Do not calculate per-lot amounts, ratios or unit shares yourself: the software calculates them from figures and shows its working. capital_forecast is the depreciation report's yearly forecast spending; fee_history is this lot's monthly fee by year.
 - Keep forecasts and decisions apart. A depreciation report's funding model is the author's projection, not a strata decision or an approved levy: say "the report models / projects", name the assumptions that matter (the contribution it assumes against the current budget, draft status, cost estimate class), and keep "approved" for levies owners actually voted. Never predict a special levy as certain unless it has been approved; describe a projected shortfall as a projected shortfall.
@@ -245,6 +252,7 @@ export async function composeReport(opts: {
   missing: string[];
   today: string;
   unreadablePages: string;
+  research?: LocationResearch | null;
 }): Promise<Report> {
   const notes = opts.reviews.map((r) => `<notes group="${r.group}" title="${r.title}">\n${JSON.stringify(r.review)}\n</notes>`).join("\n");
   const request = `<order>
@@ -253,6 +261,10 @@ Unit: ${opts.order.unit_number || "not given"}
 Strata plan: ${opts.order.strata_plan || "not given"}
 ${opts.order.notes ? `Buyer's notes: ${opts.order.notes}` : "Buyer's notes: none given"}
 </order>
+
+<location_research>
+${describeResearch(opts.research ?? null)}
+</location_research>
 
 <package_contents>
 ${describeSegments(opts.segments)}
@@ -315,7 +327,7 @@ Write the report.`;
     problems = checkReport(report, notes, opts.missing);
     if (!problems.length) break;
   }
-  return { ...report!, qc_problems: problems };
+  return { ...report!, qc_problems: problems, public_sources: researchSources(opts.research ?? null) };
 }
 
 const pick = (o: object, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => keys.includes(k)));
@@ -325,13 +337,13 @@ const STAGES = [
   {
     id: "facts",
     name: "facts and figures",
-    parts: "report_info, figures, key_numbers_other and levies (sections 2, 6 and 7)",
+    parts: "report_info, figures, key_numbers_other and levies (sections 2, 7 and 8)",
     schema: ReportSchema.pick({ report_info: true, figures: true, key_numbers_other: true, levies: true }),
   },
   {
     id: "detail",
     name: "detailed sections",
-    parts: "form_b, red_flags, analysis, financial_interpretation, issues, conflicts, documents_to_request, questions and service_signals (sections 8 to 17)",
+    parts: "form_b, red_flags, analysis, financial_interpretation, issues, conflicts, documents_to_request, questions and service_signals (sections 6 and 9 to 17)",
     schema: ReportSchema.pick({
       form_b: true,
       red_flags: true,
@@ -347,7 +359,7 @@ const STAGES = [
   {
     id: "highlights",
     name: "highlights",
-    parts: "property_description, overall, executive_summary, before_you_remove_subjects, top_findings and levy_comment (sections 1 to 5 and the comment in section 7), drawn from the parts already written",
+    parts: "property_description, overall, executive_summary, before_you_remove_subjects, top_findings and levy_comment (sections 1 to 5 and the comment in section 8), drawn from the parts already written",
     schema: ReportSchema.pick({
       property_description: true,
       overall: true,
