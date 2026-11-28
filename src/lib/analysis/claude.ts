@@ -54,15 +54,32 @@ export async function askForJson<S extends z.ZodType>(opts: {
   maxTokens?: number;
 }): Promise<z.infer<S>> {
   const model = opts.model ?? analysisModel();
-  const stream = claude().messages.stream({
-    model,
-    max_tokens: opts.maxTokens ?? 64000,
-    system: opts.system,
-    output_config: { effort: opts.effort ?? "high", format: zodOutputFormat(opts.schema) },
-    ...(inferenceGeo() ? { inference_geo: inferenceGeo() } : {}),
-    messages: [{ role: "user", content: opts.content }],
-  });
-  const message = await stream.finalMessage();
+  const format = zodOutputFormat(opts.schema);
+  const request = (constrained: boolean) =>
+    claude().messages.stream({
+      model,
+      max_tokens: opts.maxTokens ?? 64000,
+      system: constrained
+        ? opts.system
+        : `${opts.system}\n\nReply with a single JSON object, and nothing else, that matches this JSON Schema:\n${JSON.stringify(format.schema)}`,
+      output_config: { effort: opts.effort ?? "high", ...(constrained ? { format } : {}) },
+      ...(inferenceGeo() ? { inference_geo: inferenceGeo() } : {}),
+      messages: [{ role: "user", content: opts.content }],
+    });
+
+  // Structured outputs compile the schema into a grammar, and the API refuses a schema whose
+  // grammar is too large. The report steps are split to stay well under that limit; if one is
+  // still refused, the step asks for plain JSON and checks it against the same schema instead.
+  let constrained = true;
+  let message: Anthropic.Message;
+  try {
+    message = await request(true).finalMessage();
+  } catch (err) {
+    if (!(err instanceof Anthropic.BadRequestError && /grammar is too large|too many strict/i.test(err.message))) throw err;
+    console.warn(`${opts.step}: schema too large for structured output; asking for plain JSON instead`);
+    constrained = false;
+    message = await request(false).finalMessage();
+  }
   await recordClaudeUsage(opts.orderId, opts.step, model, message.usage, opts.costKey);
 
   if (message.stop_reason === "refusal") {
@@ -71,8 +88,16 @@ export async function askForJson<S extends z.ZodType>(opts: {
   if (message.stop_reason === "max_tokens") {
     throw new Error(`The ${opts.step} answer was cut off (max_tokens).`);
   }
-  if (message.parsed_output == null) {
-    throw new Error(`The ${opts.step} answer was not valid JSON for its schema.`);
+  if (constrained) {
+    const parsed = (message as Anthropic.Message & { parsed_output?: unknown }).parsed_output;
+    if (parsed == null) throw new Error(`The ${opts.step} answer was not valid JSON for its schema.`);
+    return parsed as z.infer<S>;
   }
-  return message.parsed_output as z.infer<S>;
+  const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  try {
+    return format.parse(json) as z.infer<S>;
+  } catch (err) {
+    throw new Error(`The ${opts.step} answer was not valid JSON for its schema: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }

@@ -272,31 +272,89 @@ ${notes}
 
 Write the report.`;
 
+  // The report is written in three steps, each with a smaller schema: the API refuses a
+  // single structured-output schema of the whole report as too large. The facts and figures
+  // come first, then the detailed sections, then the highlights, which are written from the
+  // detail so the summary reflects it. The shared request is cached between the steps.
+  //
   // The automated checks run on every draft. A draft that fails is rewritten once with the
   // problems listed; if the second draft still fails, it goes ahead and the problems are
   // shown to Brian with the draft (they never block a report on their own).
   let problems: string[] = [];
   let report: Report | null = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
-    report = await askForJson({
-      orderId: opts.orderId,
-      step: attempt === 1 ? "Write report" : "Rewrite report after checks",
-      costKey: `claude:compose:${opts.orderId}:s${opts.submission}:${opts.runSlug}:std1:a${attempt}`,
-      schema: ReportSchema,
-      system: SYSTEM,
-      effort: "high",
-      content: [
-        {
-          type: "text",
-          text:
-            attempt === 1
-              ? request
-              : `${request}\n\nYour previous draft failed these automated checks. Write the whole report again, fixing them:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nPrevious draft:\n${JSON.stringify(report)}`,
-        },
-      ],
-    });
+    const previous = report;
+    let draft: Partial<Report> = {};
+    for (const stage of STAGES) {
+      const part = await askForJson({
+        orderId: opts.orderId,
+        step: `${attempt === 1 ? "Write" : "Rewrite"} report: ${stage.name}`,
+        costKey: `claude:compose:${opts.orderId}:s${opts.submission}:${opts.runSlug}:std2:${stage.id}:a${attempt}`,
+        schema: stage.schema,
+        system: SYSTEM,
+        effort: "high",
+        content: [
+          { type: "text", text: request, cache_control: { type: "ephemeral" } },
+          {
+            type: "text",
+            text: [
+              `Write only these parts of the report now: ${stage.parts}.`,
+              Object.keys(draft).length ? `The parts already written, which yours must agree with:\n${JSON.stringify(draft)}` : null,
+              previous
+                ? `Your previous draft failed these automated checks. Fix any that concern your parts:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nPrevious draft of your parts:\n${JSON.stringify(pick(previous, Object.keys(stage.schema.shape)))}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join("\n\n"),
+          },
+        ],
+      });
+      draft = { ...draft, ...part };
+    }
+    report = draft as Report;
     problems = checkReport(report, notes, opts.missing);
     if (!problems.length) break;
   }
   return { ...report!, qc_problems: problems };
 }
+
+const pick = (o: object, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => keys.includes(k)));
+
+/** The three writing steps and the report fields each one writes. */
+const STAGES = [
+  {
+    id: "facts",
+    name: "facts and figures",
+    parts: "report_info, figures, key_numbers_other and levies (sections 2, 6 and 7)",
+    schema: ReportSchema.pick({ report_info: true, figures: true, key_numbers_other: true, levies: true }),
+  },
+  {
+    id: "detail",
+    name: "detailed sections",
+    parts: "form_b, red_flags, analysis, financial_interpretation, issues, conflicts, documents_to_request, questions and service_signals (sections 8 to 17)",
+    schema: ReportSchema.pick({
+      form_b: true,
+      red_flags: true,
+      analysis: true,
+      financial_interpretation: true,
+      issues: true,
+      conflicts: true,
+      documents_to_request: true,
+      questions: true,
+      service_signals: true,
+    }),
+  },
+  {
+    id: "highlights",
+    name: "highlights",
+    parts: "property_description, overall, executive_summary, before_you_remove_subjects, top_findings and levy_comment (sections 1 to 5 and the comment in section 7), drawn from the parts already written",
+    schema: ReportSchema.pick({
+      property_description: true,
+      overall: true,
+      executive_summary: true,
+      before_you_remove_subjects: true,
+      top_findings: true,
+      levy_comment: true,
+    }),
+  },
+] as const;
