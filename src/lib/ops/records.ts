@@ -1,5 +1,5 @@
 import { hasMarketingConsent } from "@/lib/marketing";
-import { buyersGuide, site, sisterCompany, sisterLink } from "@/lib/site";
+import { buyersGuide, founder, site, sisterCompany, sisterLink, upgradePriceCents } from "@/lib/site";
 import { DOCUMENTS_BUCKET, RECORDS_BUCKET, supabaseAdmin } from "@/lib/supabase/admin";
 import { emailHtml, escapeHtml, sendEmailOnce } from "./email";
 import { logEvent, raiseIssue } from "./events";
@@ -237,7 +237,7 @@ export async function deliverReport(orderId: string) {
   const db = supabaseAdmin();
   const { data: order } = await db
     .from("orders")
-    .select("id, status, buyer_name, buyer_email, property_address, approved_report_id")
+    .select("id, status, tier, upload_token, buyer_name, buyer_email, property_address, approved_report_id")
     .eq("id", orderId)
     .single();
   if (!order) throw new Error("Order not found");
@@ -275,6 +275,20 @@ export async function deliverReport(orderId: string) {
   const promoText = promo
     ? `\nNeed an appraisal? Our sister company ${sisterCompany.name} (same owner) provides market value appraisals, strata insurance appraisals and depreciation reports in BC: ${sisterLink("report_email")}\n\nYou're getting this note because you asked for offers from DreamHomeGroup.ca. Reply "unsubscribe" to stop. ${site.name}, ${site.mailingAddress}\n`
     : "";
+  // Expert Reviewed includes follow-up questions answered by Brian by email.
+  const questionsLine =
+    order.tier === "expert"
+      ? `Questions about the report? Just reply to this email and ${founder.name} will answer them personally.`
+      : "Reply to this email if you have any questions about what we found.";
+  // Standard reports offer the upgrade to Expert Reviewed, with the Standard fee credited.
+  const upgradeCents = order.tier === "standard" ? upgradePriceCents(false) : null;
+  const upgradeUrl = `${siteUrl()}/order/${order.id}/upgrade?token=${order.upload_token}`;
+  const upgradeSentence =
+    upgradeCents === null
+      ? ""
+      : `Want ${founder.name}'s full professional review and signed certification? Upgrade to Expert Reviewed for $${(upgradeCents / 100).toFixed(0)} plus GST (what you paid is credited)`;
+  const upgradeHtml = upgradeSentence ? [`${escapeHtml(upgradeSentence)}: <a href="${upgradeUrl}">upgrade here</a>.`] : [];
+  const upgradeText = upgradeSentence ? `\n\n${upgradeSentence}: ${upgradeUrl}` : "";
   const result = await sendEmailOnce({
     key: `report:${version.id}`,
     orderId,
@@ -290,10 +304,11 @@ export async function deliverReport(orderId: string) {
       `Hi ${escapeHtml(first)},`,
       `Your review of <strong>${escapeHtml(order.property_address)}</strong> is attached.`,
       guideHtml,
-      "Reply to this email if you have any questions about what we found.",
+      questionsLine,
+      ...upgradeHtml,
       ...promoHtml,
     ]),
-    text: `Hi ${first},\n\nYour review of ${order.property_address} is attached.\n\n${guideText}\n\nReply to this email if you have any questions.\n${promoText}`,
+    text: `Hi ${first},\n\nYour review of ${order.property_address} is attached.\n\n${guideText}\n\n${questionsLine}${upgradeText}\n${promoText}`,
   });
 
   if (result === "not_configured") {

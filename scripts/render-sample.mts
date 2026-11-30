@@ -312,6 +312,8 @@ const pdf = await renderReportPdf(
     ocrPages: 271,
     contactEmail: "report@condowiseguys.com",
     professionallyReviewed: process.env.SAMPLE_UNREVIEWED !== "1",
+    reviewerNotes:
+      "The roof and window projects are the real story here. The depreciation report's estimates are now three years old and construction costs have risen since; ask council whether current quotes have been obtained before relying on the reserve projections. The building's age and envelope history make the water deductible worth confirming with your own broker.",
   },
   makeCiter(pages, manifest),
 );

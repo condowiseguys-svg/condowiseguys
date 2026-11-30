@@ -1,5 +1,5 @@
 // Central place for business details Brian may want to change.
-// Prices are null until Brian sets them; the site shows "Price coming soon" meanwhile.
+// A null price shows "Price coming soon" on the site (the Rush add-on, until Brian prices it).
 export const site = {
   name: "Condo Wise Guys",
   domain: "condowiseguys.com",
@@ -132,12 +132,16 @@ export type Tier = {
   highlight?: boolean;
 };
 
+// Prices in CAD before GST (Brian, Nov 30 2026).
+const STANDARD_PRICE = 149;
+const EXPERT_PRICE = 349;
+
 export const tiers: Tier[] = [
   {
     id: "standard",
     name: "Standard Review",
-    priceCad: null,
-    testPriceCad: 199,
+    priceCad: STANDARD_PRICE,
+    testPriceCad: STANDARD_PRICE,
     turnaround: "Within 1 business day",
     summary:
       "A full AI-assisted review of your strata package, delivered as a clear PDF report.",
@@ -147,13 +151,14 @@ export const tiers: Tier[] = [
       "Estimated special levy exposure for your unit",
       "Questions to ask before removing subjects",
       "Free Condo Buyers Guide (51-page PDF) with your report",
+      `Upgrade to Expert Reviewed later: the $${STANDARD_PRICE} you paid is credited`,
     ],
   },
   {
     id: "expert",
     name: "Expert Reviewed",
-    priceCad: null,
-    testPriceCad: 349,
+    priceCad: EXPERT_PRICE,
+    testPriceCad: EXPERT_PRICE,
     turnaround: "1 to 2 business days",
     summary:
       "Everything in Standard, with every finding checked and edited by Brian before delivery.",
@@ -173,6 +178,16 @@ export const rushAddOn = {
   testPriceCad: 50,
   summary: "Moved to the front of the queue for tight subject-removal deadlines.",
 };
+
+/**
+ * Upgrade from Standard to Expert Reviewed after ordering: the buyer pays the difference, so
+ * the Standard fee is credited in full. Null when either price is unset (outside test mode).
+ */
+export function upgradePriceCents(testMode: boolean): number | null {
+  const expert = orderPriceCents("expert", false, testMode);
+  const standard = orderPriceCents("standard", false, testMode);
+  return expert === null || standard === null ? null : Math.max(expert - standard, 0);
+}
 
 export function formatPrice(price: number | null) {
   return price === null

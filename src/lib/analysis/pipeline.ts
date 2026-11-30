@@ -26,6 +26,7 @@ type OrderRow = OrderContext & {
   buyer_name: string;
   processing_run_id: string | null;
   submission_count: number;
+  reviewer_notes?: string | null;
 };
 
 /** Standard reports are emailed without Brian's check only when AUTO_SEND_STANDARD=true. */
@@ -41,7 +42,7 @@ function contactEmail() {
 async function loadOrder(orderId: string) {
   const { data, error } = await supabaseAdmin()
     .from("orders")
-    .select("id, status, tier, buyer_name, property_address, unit_number, strata_plan, notes, listing, processing_run_id, submission_count")
+    .select("id, status, tier, buyer_name, property_address, unit_number, strata_plan, notes, listing, processing_run_id, submission_count, reviewer_notes")
     .eq("id", orderId)
     .single();
   if (error || !data) throw error ?? new Error("Order not found");
@@ -59,7 +60,17 @@ async function stillOurs(orderId: string, runId: string, submission: number) {
  * writes the report and saves it as a draft version. Each step's result is saved, so a
  * retry continues where the last attempt stopped.
  */
-export async function draftReport(orderId: string, submission: number, runId: string) {
+export async function draftReport(
+  orderId: string,
+  submission: number,
+  runId: string,
+  /**
+   * Redraw an existing draft (for example with Brian's reviewer's notes added): every step is
+   * read back from the saved results of run runId, so nothing is rewritten or paid for again.
+   * key names this redraw, so a retry returns the same version.
+   */
+  redraw?: { key: string },
+) {
   const order = await loadOrder(orderId);
   const manifest = await buildManifest(orderId);
   if (!manifest.length) throw new Error("No readable documents to review.");
@@ -170,16 +181,17 @@ export async function draftReport(orderId: string, submission: number, runId: st
       contactEmail: contactEmail(),
       professionallyReviewed,
       signaturePng,
+      reviewerNotes: order.tier === "expert" ? (order.reviewer_notes ?? null) : null,
     },
     cite,
   );
 
-  if (!(await stillOurs(orderId, runId, submission))) return { status: "superseded" as const };
+  if (!redraw && !(await stillOurs(orderId, runId, submission))) return { status: "superseded" as const };
   const version = await createReportVersion({
     orderId,
     pdf,
     createdBy: `pipeline:${runId}`,
-    sourceKey: `pipeline:${runId}`,
+    sourceKey: redraw ? `pipeline:${runId}:redraw-${redraw.key}` : `pipeline:${runId}`,
     model: analysisModel(),
   });
   return { status: "drafted" as const, version, report, missing, scanned, unreadable };
@@ -248,4 +260,26 @@ export async function routeDraft(
     });
   }
   return { status: "in_review", approvedVersionId: null };
+}
+
+/**
+ * Redraws an Expert draft with Brian's reviewer's notes (saved on the order). It reuses the
+ * saved results of the run that wrote the draft, so the wording stays exactly what he reviewed
+ * and nothing is paid for again. The old draft is discarded once the new one exists.
+ */
+export async function redrawDraft(orderId: string, versionId: string, key: string) {
+  const db = supabaseAdmin();
+  const { data: v } = await db.from("report_versions").select("id, status, created_by").eq("id", versionId).maybeSingle();
+  if (!v || v.status !== "draft") return { status: "skipped" as const, reason: "not a draft" };
+  const createdBy = String(v.created_by ?? "");
+  if (!createdBy.startsWith("pipeline:"))
+    throw new Error('This draft was uploaded by hand, so it can\'t be redrawn. Use "Write a new draft".');
+  const order = await loadOrder(orderId);
+  if (order.status !== "in_review") return { status: "skipped" as const, reason: `order is ${order.status}` };
+  const result = await draftReport(orderId, order.submission_count, createdBy.slice("pipeline:".length), { key });
+  if (result.status === "drafted" && result.version.id !== versionId) {
+    await db.from("report_versions").update({ status: "discarded" }).eq("id", versionId).eq("status", "draft");
+    await logEvent(orderId, "system", "report_redrawn", { from: versionId, to: result.version.id, version: result.version.version });
+  }
+  return { status: result.status };
 }

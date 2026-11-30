@@ -308,10 +308,18 @@ export default function Home() {
           </div>
           <p className="mt-6 text-sm text-slate-600">
             <span className="font-semibold text-navy-900">
-              {rushAddOn.name} add-on:
+              Upgrade any time:
             </span>{" "}
-            {rushAddOn.summary} {formatPrice(rushAddOn.priceCad)}.
+            Start with a Standard Review and upgrade to Expert Reviewed later. What you paid is credited in full.
           </p>
+          {rushAddOn.priceCad !== null && (
+            <p className="mt-2 text-sm text-slate-600">
+              <span className="font-semibold text-navy-900">
+                {rushAddOn.name} add-on:
+              </span>{" "}
+              {rushAddOn.summary} {formatPrice(rushAddOn.priceCad)}.
+            </p>
+          )}
         </div>
       </section>
 

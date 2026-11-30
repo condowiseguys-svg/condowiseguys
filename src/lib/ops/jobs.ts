@@ -4,6 +4,7 @@ import { tasks } from "@trigger.dev/sdk";
 import type { deliverReportTask } from "@/trigger/deliver-report";
 import type { prepareUploadTask } from "@/trigger/prepare-upload";
 import type { processOrderTask } from "@/trigger/process-order";
+import type { redrawReportTask } from "@/trigger/redraw-report";
 import { markArchiveFailed, prepareUpload } from "@/lib/uploads/prepare";
 import { deliverReport } from "./records";
 import { logEvent, raiseIssue } from "./events";
@@ -80,4 +81,14 @@ export async function startDelivery(orderId: string, reportVersionId: string, at
     { idempotencyKey: `deliver:${reportVersionId}${attemptTag}`, tags: [`order:${orderId}`] },
   );
   return "queued" as const;
+}
+
+/** Queues the redraw of a draft with Brian's reviewer's notes. Needs Trigger.dev. */
+export async function startRedraw(orderId: string, versionId: string, key: string) {
+  if (!jobsConfigured()) throw new Error("Background jobs (Trigger.dev) aren't set up, so the report can't be redrawn here.");
+  await tasks.trigger<typeof redrawReportTask>(
+    "redraw-report",
+    { orderId, versionId, key },
+    { idempotencyKey: `redraw:${versionId}:${key}`, tags: [`order:${orderId}`] },
+  );
 }

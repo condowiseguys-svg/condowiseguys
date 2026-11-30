@@ -61,13 +61,11 @@ export default async function Order({
                 turnaround: t.turnaround,
                 price: displayPrice(orderPriceCents(t.id, false, testMode)),
               }))}
-              rushPrice={displayPrice(
-                (() => {
-                  const withRush = orderPriceCents("standard", true, testMode);
-                  const without = orderPriceCents("standard", false, testMode);
-                  return withRush !== null && without !== null ? withRush - without : null;
-                })(),
-              )}
+              rushPrice={(() => {
+                const withRush = orderPriceCents("standard", true, testMode);
+                const without = orderPriceCents("standard", false, testMode);
+                return withRush !== null && without !== null ? displayPrice(withRush - without) : null;
+              })()}
               initialTier={initialTier}
               testMode={testMode}
             />
