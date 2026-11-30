@@ -31,7 +31,7 @@ export type ReportMeta = {
   reviewerNotes?: string | null;
 };
 
-type Cite = (pages: number[], max?: number) => string;
+type Cite = ((pages: number[], max?: number) => string) & { note?: string | null };
 type Tag = { label: string; color: RGB };
 
 const NAVY = rgb(0.06, 0.12, 0.25);
@@ -112,7 +112,7 @@ class Layout {
 
   wrap(text: string, font: PDFFont, size: number, width: number) {
     const lines: string[] = [];
-    for (const para of this.clean(text, font).split("\n")) {
+    for (const para of this.clean(tidy(text), font).split("\n")) {
       const words = para.split(/\s+/).filter(Boolean);
       if (!words.length) {
         lines.push("");
@@ -126,13 +126,28 @@ class Layout {
           continue;
         }
         if (line) lines.push(line);
-        // Break words longer than the line.
+        // Break words longer than the line: after a "/" or "-" if there is one, else with a hyphen.
         let w = word;
         while (font.widthOfTextAtSize(w, size) > width && w.length > 1) {
           let cut = w.length - 1;
           while (cut > 1 && font.widthOfTextAtSize(w.slice(0, cut), size) > width) cut--;
-          lines.push(w.slice(0, cut));
-          w = w.slice(cut);
+          const soft = Math.max(w.lastIndexOf("/", cut - 1), w.lastIndexOf("-", cut - 1));
+          if (soft >= 2) {
+            lines.push(w.slice(0, soft + 1));
+            w = w.slice(soft + 1);
+            continue;
+          }
+          let hcut = cut;
+          while (hcut > 1 && font.widthOfTextAtSize(`${w.slice(0, hcut)}-`, size) > width) hcut--;
+          // Leave at least three letters for the next line ("replacem-ents", not "replacemen-ts").
+          while (hcut > 3 && (w.slice(hcut).match(/[A-Za-z]/g)?.length ?? 0) < 3) hcut--;
+          if (hcut < 2 || w.length - hcut < 2) {
+            lines.push(w.slice(0, cut));
+            w = w.slice(cut);
+          } else {
+            lines.push(`${w.slice(0, hcut)}-`);
+            w = w.slice(hcut);
+          }
         }
         line = w;
       }
@@ -231,6 +246,41 @@ class Layout {
   }
 }
 
+/**
+ * Fixes small joins the writer can produce: ".;" or "word., 6" (a sentence glued to a list), doubled
+ * full stops, and section pointers. "see 8" becomes "see section 8", and "(see conflicts)"
+ * points to the named list in section 15.
+ */
+export function tidy(text: string) {
+  return text
+    .replace(/([.!?]);(?=\s|$)/g, "$1")
+    .replace(/([a-z]{3,})\.,(?=\s+\d)/g, "$1.")
+    .replace(/(?<!\.)\.\.(?!\.)/g, ".")
+    .replace(/\b(see|See|shown in|set out in|detailed in) (\d{1,2})(?![\d.,]*\d)(?!\s*(?:%|per\b|years?\b|months?\b|days?\b|lots?\b|units?\b|of\b|m²|storeys?\b|instalments?\b))/g, "$1 section $2")
+    .replace(/\bsee (?:the )?conflicts\b/gi, "see 'Where the documents disagree' in section 15")
+    .replace(/\bsection section\b/g, "section");
+}
+
+/** "section 12" or "sections 12, 13 and 15". */
+function sectionList(refs: (string | number)[]) {
+  const r = [...new Set(refs.map(String))];
+  return r.length === 1 ? `section ${r[0]}` : `sections ${r.slice(0, -1).join(", ")} and ${r[r.length - 1]}`;
+}
+
+/** "Source or basis" text: the basis, then the citation, without doubled punctuation. */
+function basis(text: string, citation: string) {
+  const t = text.trim().replace(/[\s.;,]+$/, "");
+  return citation ? `${t}; ${citation}` : t;
+}
+
+/** Newest document and its age, written as clean sentences however the writer phrased them. */
+function newestLine(doc: string, age: string) {
+  const d = doc.trim().replace(/[\s.;,]+$/, "");
+  const a = age.trim().replace(/[\s.;,]+$/, "");
+  if (!a) return `Newest: ${d}.`;
+  return /[.!?]\s/.test(d) ? `Newest: ${d}. The newest strata document is ${a}.` : `Newest: ${d}, ${a}.`;
+}
+
 function fmtDate(d: Date) {
   return d.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Vancouver" });
 }
@@ -318,6 +368,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
   const today = new Date(meta.preparedOn.toLocaleString("en-US", { timeZone: "America/Vancouver" }));
   const fig = report.figures;
   const d = deriveMetrics(fig, today.getFullYear());
+  const lots = fig.lots_total && fig.lots_total > 0 ? fig.lots_total : null;
   const reviewedExpert = meta.tier === "expert" && meta.professionallyReviewed;
   const shareText =
     fig.lot_entitlement && fig.total_entitlement
@@ -358,7 +409,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     [
       ["Prepared for", meta.buyerName],
       ["Review", `${meta.tier === "expert" ? "Expert Review" : "Standard Review"}, ${fmtDate(meta.preparedOn)}, order ${meta.orderId.slice(0, 8)}`],
-      ["Documents reviewed", `${meta.totalPages} pages in ${meta.fileCount} file${meta.fileCount === 1 ? "" : "s"} (section 19). Newest: ${ri.newest_document}, ${ri.newest_document_age}.`],
+      ["Documents reviewed", `${meta.totalPages} pages in ${meta.fileCount} file${meta.fileCount === 1 ? "" : "s"} (section 19). ${newestLine(ri.newest_document, ri.newest_document_age)}`],
       ["Depreciation report", ri.depreciation_report],
       ["Management", ri.management],
       ["Scope", "A review of the documents provided only (section 20)."],
@@ -371,7 +422,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
   for (const area of ["building", "finances", "insurance_legal"] as const) {
     const r = report.overall.areas.find((x) => x.area === area);
     if (!r) continue;
-    L.tagged(`${areaName[area]}. ${r.why}${r.refs.length ? ` See section ${r.refs.join(", ")}.` : ""}`, TAG[r.rating], "", 68, 9.5);
+    L.tagged(`${areaName[area]}. ${r.why}${r.refs.length ? ` See ${sectionList(r.refs)}.` : ""}`, TAG[r.rating], "", 68, 9.5);
   }
   L.text(`${RATING_LEGEND.red}  ${RATING_LEGEND.amber}  ${RATING_LEGEND.green}`, { size: 7.5, color: MUTED, gap: 4 });
   const notes = reviewedExpert ? (meta.reviewerNotes ?? "").replace(/\s+/g, " ").trim() : "";
@@ -416,7 +467,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
       L.table(
         ["Matter", "First", "Last", "Status", "Cost", "Source"],
         report.issues.slice(0, 10).map((x) => [x.issue, x.first_recorded, x.last_recorded, `${status[x.status]}: ${x.status_note}`, x.cost ?? "Not stated", cite(x.pages)]),
-        [118, 52, 52, 140, 60, CONTENT_W - 422],
+        [112, 60, 60, 136, 66, CONTENT_W - 434],
       );
     }
     byRating(s.items).forEach((it) =>
@@ -433,21 +484,31 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
   // ---------------------------------------------------------------- 7. Key numbers
   L.heading(H_(7));
   const kn: string[][] = [];
-  if (fig.monthly_fee) kn.push(["Strata fee for this lot", `${dollars2(fig.monthly_fee.amount)} a month`, `${fig.monthly_fee.as_of}; ${cite(fig.monthly_fee.pages)}`]);
+  if (fig.monthly_fee) kn.push(["Strata fee for this lot", `${dollars2(fig.monthly_fee.amount)} a month`, basis(fig.monthly_fee.as_of, cite(fig.monthly_fee.pages))]);
   if (shareText && d.share) kn.push(["Unit entitlement", `${fig.lot_entitlement} of ${fig.total_entitlement!.toLocaleString("en-CA")}`, `This lot pays ${pct(d.share)} of strata-wide costs [derived]`]);
-  if (fig.crf_balance) kn.push(["Contingency reserve fund (CRF)", money(fig.crf_balance.amount), `${fig.crf_balance.as_of}; ${cite(fig.crf_balance.pages)}`]);
-  if (d.crfPerLot != null) kn.push(["CRF per lot", aboutDollars(d.crfPerLot), `CRF divided by ${fig.lots_total} lots [derived]`]);
+  if (fig.crf_balance) kn.push(["Contingency reserve fund (CRF)", money(fig.crf_balance.amount), basis(fig.crf_balance.as_of, cite(fig.crf_balance.pages))]);
+  if (d.share && fig.crf_balance)
+    kn.push(["This lot's share of the CRF", aboutDollars(fig.crf_balance.amount * d.share), `CRF times this lot's unit entitlement share [derived]`]);
+  else if (d.crfPerLot != null) kn.push(["CRF per lot (simple average)", aboutDollars(d.crfPerLot), `CRF divided by ${fig.lots_total} lots; unit entitlement not available [derived]`]);
   if (fig.annual_crf_contribution)
-    kn.push(["Annual CRF contribution", money(fig.annual_crf_contribution.amount), `${fig.annual_crf_contribution.as_of}; ${cite(fig.annual_crf_contribution.pages)}`]);
+    kn.push(["Annual CRF contribution", money(fig.annual_crf_contribution.amount), basis(fig.annual_crf_contribution.as_of, cite(fig.annual_crf_contribution.pages))]);
   if (fig.recommended_contribution)
-    kn.push([`Contribution, "${fig.recommended_contribution.scenario}" scenario`, money(fig.recommended_contribution.amount), `Depreciation report, first year; ${cite(fig.recommended_contribution.pages)}`]);
-  if (d.forecast3yr) kn.push([`Forecast spending, ${d.forecast3yr.from} to ${d.forecast3yr.to}`, money(d.forecast3yr.amount), `Depreciation report; ${cite(d.forecast3yr.pages)}`]);
+    kn.push([`Contribution, "${fig.recommended_contribution.scenario}" scenario`, money(fig.recommended_contribution.amount), basis("Depreciation report, first year", cite(fig.recommended_contribution.pages))]);
+  if (d.forecast3yr) kn.push([`Forecast spending, ${d.forecast3yr.from} to ${d.forecast3yr.to}`, money(d.forecast3yr.amount), basis("Depreciation report", cite(d.forecast3yr.pages))]);
   if (d.coverage3yr != null) kn.push(["CRF against the next 3 years' forecast", pct(d.coverage3yr), "CRF divided by 3-year forecast [derived]"]);
-  if (d.forecast10yrPerLot != null) kn.push(["10-year forecast spending per lot", aboutDollars(d.forecast10yrPerLot), `${money(d.forecast10yr ?? 0)} divided by ${fig.lots_total} lots [derived]`]);
+  if (d.forecastLong) {
+    const f10 = d.forecastLong;
+    const label = `forecast spending, ${f10.from} to ${f10.to}`;
+    if (d.share)
+      kn.push([`This lot's share of ${label}`, aboutDollars(f10.amount * d.share), `${money(f10.amount)} times this lot's unit entitlement share [derived]`]);
+    else if (lots)
+      kn.push([`${label.charAt(0).toUpperCase()}${label.slice(1)}, per lot (simple average)`, aboutDollars(f10.amount / lots), `${money(f10.amount)} divided by ${lots} lots; unit entitlement not available [derived]`]);
+  }
   if (fig.operating_result)
-    kn.push([`Operating ${fig.operating_result.amount < 0 ? "deficit" : "surplus"}`, money(Math.abs(fig.operating_result.amount)), `${fig.operating_result.period}; ${cite(fig.operating_result.pages)}`]);
-  if (fig.water_deductible) kn.push(["Water damage deductible", money(fig.water_deductible.amount), `${fig.water_deductible.as_of}; ${cite(fig.water_deductible.pages)}`]);
+    kn.push([`Operating ${fig.operating_result.amount < 0 ? "deficit" : "surplus"}`, money(Math.abs(fig.operating_result.amount)), basis(fig.operating_result.period, cite(fig.operating_result.pages))]);
+  if (fig.water_deductible) kn.push(["Water damage deductible", money(fig.water_deductible.amount), basis(fig.water_deductible.as_of, cite(fig.water_deductible.pages))]);
   report.key_numbers_other.slice(0, 6).forEach((k) => kn.push([k.label, k.value, cite(k.pages)]));
+
   if (kn.length) L.table(["Measure", "Amount", "Source or basis"], kn, [190, 110, CONTENT_W - 300]);
   else none("The documents provided did not give the key financial figures; see section 16.");
 
@@ -556,6 +617,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     [110, 270, CONTENT_W - 380],
   );
   if (dup.length) L.text(`Duplicate copies, reviewed once: ${cite(dup.flatMap(span), 8)}.`, { size: 8.5, color: MUTED, gap: 6 });
+  if (cite.note) L.text(cite.note, { size: 8.5, color: MUTED, gap: 6 });
   const sources = report.public_sources ?? [];
   if (sources.length) {
     L.text("Public sources consulted for the location and the provincial and municipal rules (section 1 and section 6):", { size: 9.5, font: bold, color: NAVY, gap: 2 });
@@ -612,7 +674,7 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
 
   L.y -= 6;
   L.text(
-    `Condo Wise Guys is owned by ${founder.name}, ${founder.designations}: ${founder.summary.charAt(0).toLowerCase()}${founder.summary.slice(1)} Questions about this report: ${meta.contactEmail}. Order reference ${meta.orderId.slice(0, 8)}.`,
+    `Condo Wise Guys is owned by ${founder.name}, ${founder.designations}: an appraiser since 1986 and a reserve planner since 2012. This review draws on that experience but is not an appraisal and gives no opinion of value. Questions about this report: ${meta.contactEmail}. Order reference ${meta.orderId.slice(0, 8)}.`,
     { size: 8.5, color: MUTED },
   );
 
