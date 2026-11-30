@@ -4,6 +4,12 @@ import { markCheckoutExpired, markDisputed, markPaidFromSession, markPaymentFail
 import { stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isUpgradeSession, markUpgradedFromSession } from "@/lib/upgrade";
+import {
+  isProductSession,
+  markProductCheckoutExpired,
+  markProductPaidFromSession,
+  markProductRefunded,
+} from "@/lib/products";
 
 // Stripe sends payment events here. In Stripe: Developers > Webhooks > Add endpoint
 // https://<site>/api/stripe/webhook with the events listed in HANDLED below.
@@ -45,19 +51,31 @@ export async function POST(req: Request) {
       case "checkout.session.async_payment_succeeded":
       {
         const session = event.data.object as Stripe.Checkout.Session;
-        if (isUpgradeSession(session)) await markUpgradedFromSession(session);
+        if (isProductSession(session)) await markProductPaidFromSession(session);
+        else if (isUpgradeSession(session)) await markUpgradedFromSession(session);
         else await markPaidFromSession(session);
         break;
       }
       case "checkout.session.async_payment_failed":
-        await markPaymentFailed(event.data.object as Stripe.Checkout.Session);
+      {
+        // A guide order that fails stays unpaid; the buyer can simply buy again.
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (!isProductSession(session)) await markPaymentFailed(session);
         break;
+      }
       case "checkout.session.expired":
-        await markCheckoutExpired(event.data.object as Stripe.Checkout.Session);
+      {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (isProductSession(session)) await markProductCheckoutExpired(session);
+        else await markCheckoutExpired(session);
         break;
+      }
       case "charge.refunded":
-        await markRefunded(event.data.object as Stripe.Charge);
+      {
+        const charge = event.data.object as Stripe.Charge;
+        if (!(await markProductRefunded(charge))) await markRefunded(charge);
         break;
+      }
       case "charge.dispute.created":
         await markDisputed(event.data.object as Stripe.Dispute);
         break;

@@ -12,6 +12,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             Orders dashboard
           </Link>
           <div className="flex items-center gap-4">
+            <Link href="/admin/products" className="text-sm text-slate-600 hover:underline">
+              Guides
+            </Link>
             <Link href="/admin/signature" className="text-sm text-slate-600 hover:underline">
               Signature
             </Link>

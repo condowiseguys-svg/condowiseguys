@@ -236,3 +236,16 @@ mention says so.
 - **Unsubscribes:** when someone replies "unsubscribe", set `withdrawn_at` on their rows in
   `marketing_consents` within 10 business days.
 - **Website:** `/for-realtors`, a footer link, and a line in the "Who reviews Expert orders" section.
+
+## Guides and manuals (added 2026-11-30)
+
+- Shop at `/guides` (buy form `/guides/buy`). Prices in `src/lib/products-catalog.ts`: Manual $99,
+  Council Guide $49, Log Book $29, bundle $149, property management firm licence $499. One purchase
+  licenses one strata corporation (or, for the firm licence, every strata the firm manages).
+- Setup: run `database-setup/Step 13 - guides and manuals.sql`, then upload the four files at
+  `/admin/products` (from the project files). Files live in the private `product-files` bucket.
+- After payment the buyer sees their download page and gets it by email. Links work for a year and
+  allow 40 downloads (200 for the firm licence). PDFs are stamped "Licensed to ..." on every page
+  the first time they are downloaded.
+- Gifts for DreamHomeGroup.ca depreciation report clients: `/admin/products` > Send a free copy.
+- A full refund in Stripe switches the link off. "Send again" issues a new link; "Switch off" revokes it.

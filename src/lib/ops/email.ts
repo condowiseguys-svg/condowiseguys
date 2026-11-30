@@ -111,12 +111,17 @@ export function escapeHtml(s: string) {
 }
 
 /** Simple branded wrapper for transactional emails. */
-export function emailHtml(paragraphs: string[], link?: { href: string; label: string }) {
+export function emailHtml(
+  paragraphs: string[],
+  link?: { href: string; label: string },
+  /** Small print at the bottom. Defaults to the review scope line. */
+  footer: string = reviewScope.line,
+) {
   const body = paragraphs.map((p) => `<p style="margin:0 0 16px">${p}</p>`).join("");
   const button = link
     ? `<p style="margin:24px 0"><a href="${link.href}" style="background:#1e5bd8;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">${escapeHtml(link.label)}</a></p>`
     : "";
   return `<div style="font-family:Inter,Arial,sans-serif;color:#0f172a;line-height:1.6;max-width:560px">
 <p style="font-weight:700;color:#05153a;font-size:18px;margin:0 0 24px">Condo Wise Guys</p>${body}${button}
-<p style="color:#64748b;font-size:13px;margin-top:32px">${escapeHtml(reviewScope.line)}</p></div>`;
+<p style="color:#64748b;font-size:13px;margin-top:32px">${escapeHtml(footer)}</p></div>`;
 }
