@@ -42,6 +42,10 @@ export default function PrivacyPage() {
           Card details are handled by Stripe and never seen or stored by us.
         </p>
         <p>
+          If you buy one of our guides or manuals, we collect your name, email and the name of the
+          strata corporation or firm it is licensed to, and we print that name on the PDFs.
+        </p>
+        <p>
           Strata documents can include information about other people, such as owners named in
           council minutes. We use it only to prepare your review.
         </p>
@@ -93,6 +97,10 @@ export default function PrivacyPage() {
           <li>
             If an order is cancelled, refunded or never paid, so no report is delivered, its uploaded documents are
             deleted 90 days after the order date (or refund), and the rest after 5 years.
+          </li>
+          <li>
+            For guide and manual orders, we keep your name, email, what you bought and who it is
+            licensed to as the record of your licence.
           </li>
           <li>
             If you opted in to emails from {SISTER}, we keep your name, email and consent record

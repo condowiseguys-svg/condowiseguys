@@ -13,7 +13,7 @@ export function gstRate() {
 }
 
 /** The GST line for Checkout, with the registration number, or nothing when not registered. */
-function gstLines(netCents: number) {
+export function gstLines(netCents: number) {
   const number = process.env.GST_NUMBER?.trim();
   if (!number) return [];
   return [{
