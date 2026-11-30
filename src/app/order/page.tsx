@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 function displayPrice(cents: number | null) {
-  return cents === null ? formatPrice(null) : formatPrice(cents / 100);
+  return cents === null ? formatPrice(null) : `${formatPrice(cents / 100)} + GST`;
 }
 
 export default async function Order({

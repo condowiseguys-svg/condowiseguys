@@ -4,6 +4,21 @@ import { stripe } from "@/lib/stripe";
 import { rushAddOn, tiers } from "@/lib/site";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
+/** GST at 5% on every sale (Brian, Nov 30 2026). GST_NUMBER, if set, is shown on the GST line. */
+export const GST_RATE = 0.05;
+
+function gstLine(netCents: number) {
+  const number = process.env.GST_NUMBER?.trim();
+  return {
+    quantity: 1,
+    price_data: {
+      currency: "cad",
+      unit_amount: Math.round(netCents * GST_RATE),
+      product_data: { name: "GST (5%)", ...(number ? { description: `GST registration ${number}` } : {}) },
+    },
+  };
+}
+
 /** Creates a Stripe Checkout session for an order and saves its id. Returns the payment URL. */
 export async function startCheckout(order: {
   id: string;
@@ -33,6 +48,7 @@ export async function startCheckout(order: {
           },
         },
       },
+      gstLine(order.amount_cents),
     ],
     success_url: `${base}/order/${order.id}/upload?token=${order.upload_token}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/order/${order.id}/upload?token=${order.upload_token}&cancelled=1`,
@@ -72,6 +88,7 @@ export async function startUpgradeCheckout(
           },
         },
       },
+      gstLine(amountCents),
     ],
     success_url: `${base}/order/${order.id}/done?token=${order.upload_token}&upgraded=1&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/order/${order.id}/done?token=${order.upload_token}&upgrade_cancelled=1`,
