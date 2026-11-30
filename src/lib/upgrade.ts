@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { logEvent, raiseIssue } from "@/lib/ops/events";
 import { startProcessing } from "@/lib/ops/jobs";
 import { notifyAdmin } from "@/lib/ops/notify";
+import { sessionSettled } from "@/lib/checkout";
 import { recordStripeFee, type OrderRow } from "@/lib/orders";
 import { stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -24,7 +25,7 @@ export function isUpgradeSession(session: Stripe.Checkout.Session) {
  */
 export async function markUpgradedFromSession(session: Stripe.Checkout.Session) {
   const orderId = session.metadata?.order_id ?? session.client_reference_id;
-  if (!orderId || !isUpgradeSession(session) || session.payment_status !== "paid") return false;
+  if (!orderId || !isUpgradeSession(session) || !sessionSettled(session)) return false;
   const paymentIntent =
     typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
   const db = supabaseAdmin();
@@ -84,6 +85,6 @@ export async function ensureUpgraded(order: OrderRow & { upgrade_session_id?: st
   if (sessionId && sessionId !== order.upgrade_session_id) return order;
   const session = await stripe().checkout.sessions.retrieve(order.upgrade_session_id);
   if (session.metadata?.order_id !== order.id) return order;
-  if (session.payment_status === "paid" && (await markUpgradedFromSession(session))) return { ...order, tier: "expert" as const };
+  if (sessionSettled(session) && (await markUpgradedFromSession(session))) return { ...order, tier: "expert" as const };
   return order;
 }

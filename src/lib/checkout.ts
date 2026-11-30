@@ -4,6 +4,26 @@ import { stripe } from "@/lib/stripe";
 import { rushAddOn, tiers } from "@/lib/site";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
+/** GST at 5% on every sale (Brian, Nov 30 2026). GST_NUMBER, if set, is shown on the GST line. */
+export const GST_RATE = 0.05;
+
+function gstLine(netCents: number) {
+  const number = process.env.GST_NUMBER?.trim();
+  return {
+    quantity: 1,
+    price_data: {
+      currency: "cad",
+      unit_amount: Math.round(netCents * GST_RATE),
+      product_data: { name: "GST (5%)", ...(number ? { description: `GST registration ${number}` } : {}) },
+    },
+  };
+}
+
+/** Paid, or nothing to pay because a promotion code covered the whole amount. */
+export function sessionSettled(session: { payment_status: string }) {
+  return session.payment_status === "paid" || session.payment_status === "no_payment_required";
+}
+
 /** Creates a Stripe Checkout session for an order and saves its id. Returns the payment URL. */
 export async function startCheckout(order: {
   id: string;
@@ -18,6 +38,8 @@ export async function startCheckout(order: {
   const base = siteUrl();
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
+    // Brian's discount and free-report codes, created in the Stripe dashboard (Products > Coupons).
+    allow_promotion_codes: true,
     customer_email: order.buyer_email,
     client_reference_id: order.id,
     metadata: { order_id: order.id },
@@ -33,6 +55,7 @@ export async function startCheckout(order: {
           },
         },
       },
+      gstLine(order.amount_cents),
     ],
     success_url: `${base}/order/${order.id}/upload?token=${order.upload_token}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/order/${order.id}/upload?token=${order.upload_token}&cancelled=1`,
@@ -57,6 +80,8 @@ export async function startUpgradeCheckout(
   const base = siteUrl();
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
+    // Brian's discount and free-report codes, created in the Stripe dashboard (Products > Coupons).
+    allow_promotion_codes: true,
     customer_email: order.buyer_email,
     client_reference_id: order.id,
     metadata: { order_id: order.id, kind: "upgrade" },
@@ -72,6 +97,7 @@ export async function startUpgradeCheckout(
           },
         },
       },
+      gstLine(amountCents),
     ],
     success_url: `${base}/order/${order.id}/done?token=${order.upload_token}&upgraded=1&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/order/${order.id}/done?token=${order.upload_token}&upgrade_cancelled=1`,

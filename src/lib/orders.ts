@@ -5,6 +5,7 @@ import { emailHtml, escapeHtml, sendEmailOnce } from "@/lib/ops/email";
 import { notifyAdmin } from "@/lib/ops/notify";
 import { logEvent, raiseIssue, resolveIssues } from "@/lib/ops/events";
 import { payLink, uploadLink } from "@/lib/ops/urls";
+import { GST_RATE, sessionSettled } from "@/lib/checkout";
 import { stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -50,12 +51,19 @@ export async function getOrderWithToken(id: string, token: string): Promise<Orde
 /** Marks an order paid from a completed Checkout Session. Safe to call more than once. */
 export async function markPaidFromSession(session: Stripe.Checkout.Session) {
   const orderId = session.metadata?.order_id ?? session.client_reference_id;
-  if (!orderId || session.payment_status !== "paid") return false;
+  if (!orderId || !sessionSettled(session)) return false;
   const paymentIntent =
     typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  const discount = session.total_details?.amount_discount ?? 0;
   const { data, error } = await supabaseAdmin()
     .from("orders")
-    .update({ status: "paid", paid_at: new Date().toISOString(), stripe_payment_intent: paymentIntent })
+    .update({
+      status: "paid",
+      paid_at: new Date().toISOString(),
+      stripe_payment_intent: paymentIntent,
+      // A promotion code lowers what was actually paid; keep the order amount before GST.
+      ...(discount ? { amount_cents: Math.round((session.amount_total ?? 0) / (1 + GST_RATE)) } : {}),
+    })
     .eq("id", orderId)
     .eq("stripe_session_id", session.id)
     .in("status", ["pending_payment", "payment_failed"])
@@ -63,14 +71,16 @@ export async function markPaidFromSession(session: Stripe.Checkout.Session) {
   if (error) throw error;
   const paid = data?.[0];
   if (paid) {
-    await logEvent(orderId, "stripe", "paid", { session: session.id, amount: session.amount_total });
+    await logEvent(orderId, "stripe", "paid", { session: session.id, amount: session.amount_total, discount });
     await resolveIssues({ orderId }, "stripe", "Payment succeeded");
     if (paymentIntent) await recordStripeFee(orderId, paymentIntent);
     await notifyAdmin({
       key: `paid:${session.id}`,
       orderId,
       subject: "New paid order",
-      lines: [`Paid ${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? "cad").toUpperCase()}. The buyer can now upload documents.`],
+      lines: [
+        `Paid ${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? "cad").toUpperCase()}${discount ? ` after a ${(discount / 100).toFixed(2)} discount code` : ""}. The buyer can now upload documents.`,
+      ],
     });
     await sendBuyerConfirmation(paid, session);
   }
