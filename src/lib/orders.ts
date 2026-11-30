@@ -5,7 +5,7 @@ import { emailHtml, escapeHtml, sendEmailOnce } from "@/lib/ops/email";
 import { notifyAdmin } from "@/lib/ops/notify";
 import { logEvent, raiseIssue, resolveIssues } from "@/lib/ops/events";
 import { payLink, uploadLink } from "@/lib/ops/urls";
-import { GST_RATE, sessionSettled } from "@/lib/checkout";
+import { gstRate, sessionSettled } from "@/lib/checkout";
 import { stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -62,7 +62,7 @@ export async function markPaidFromSession(session: Stripe.Checkout.Session) {
       paid_at: new Date().toISOString(),
       stripe_payment_intent: paymentIntent,
       // A promotion code lowers what was actually paid; keep the order amount before GST.
-      ...(discount ? { amount_cents: Math.round((session.amount_total ?? 0) / (1 + GST_RATE)) } : {}),
+      ...(discount ? { amount_cents: Math.round((session.amount_total ?? 0) / (1 + gstRate())) } : {}),
     })
     .eq("id", orderId)
     .eq("stripe_session_id", session.id)

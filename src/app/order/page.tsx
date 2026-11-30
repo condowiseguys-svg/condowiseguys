@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { orderingEnabled } from "@/lib/config";
 import { isStripeTestMode } from "@/lib/stripe";
-import { formatPrice, orderPriceCents, reviewScope, rushAddOn, site, tiers } from "@/lib/site";
+import { formatPrice, gstRegistered, orderPriceCents, reviewScope, rushAddOn, site, tiers } from "@/lib/site";
 import { OrderForm } from "./OrderForm";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 function displayPrice(cents: number | null) {
-  return cents === null ? formatPrice(null) : `${formatPrice(cents / 100)} + GST`;
+  return cents === null ? formatPrice(null) : `${formatPrice(cents / 100)}${gstRegistered() ? " + GST" : ""}`;
 }
 
 export default async function Order({
