@@ -1,12 +1,13 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertAdmin } from "@/lib/admin-auth";
 import { emailConfigured, emailFrom, emailHtml, sendEmailOnce } from "@/lib/ops/email";
 import { logEvent, resolveIssues } from "@/lib/ops/events";
 import { adminEmail } from "@/lib/ops/notify";
-import { startDelivery, startProcessing } from "@/lib/ops/jobs";
+import { startDelivery, startProcessing, startRedraw } from "@/lib/ops/jobs";
 import { PACKAGE_ITEMS } from "@/lib/ops/package-checklist";
 import { requestMissingDocuments } from "@/lib/ops/processing";
 import { approveReportVersion, createReportVersion } from "@/lib/ops/records";
@@ -56,6 +57,38 @@ export async function approveAndSend(orderId: string, versionId: string, form: F
     return startDelivery(orderId, v.id);
   });
   done(orderId, result === "not_configured" ? "Approved and archived. Email isn't set up, so it wasn't sent." : "Approved, archived and sent to the buyer.");
+}
+
+/**
+ * Saves Brian's reviewer's notes (Expert orders) and redraws the current draft with them in a
+ * box under the overall assessment. The redraw reuses the draft's saved analysis, so the rest
+ * of the report stays word for word what he reviewed.
+ */
+export async function saveReviewerNotes(orderId: string, versionId: string | null, form: FormData) {
+  const raw = form.get("reviewer_notes");
+  const notes = typeof raw === "string" ? raw.trim().slice(0, 1500) : "";
+  const queued = await guard(orderId, async () => {
+    const { data: order, error } = await supabaseAdmin()
+      .from("orders")
+      .update({ reviewer_notes: notes || null })
+      .eq("id", orderId)
+      .eq("tier", "expert")
+      .in("status", ["processing", "in_review"])
+      .select("status")
+      .maybeSingle();
+    if (error) throw error;
+    if (!order) throw new Error("Notes can be added only to an Expert order that is processing or waiting for your check.");
+    await logEvent(orderId, "admin", "reviewer_notes_saved", { chars: notes.length });
+    if (order.status !== "in_review" || !versionId) return false;
+    await startRedraw(orderId, versionId, createHash("sha256").update(notes).digest("hex").slice(0, 12));
+    return true;
+  });
+  done(
+    orderId,
+    queued
+      ? "Notes saved. The report is being redrawn with them; refresh in a minute and approve the new draft."
+      : "Notes saved. They'll appear in the report when the draft is written.",
+  );
 }
 
 export async function retryDelivery(orderId: string, versionId: string) {

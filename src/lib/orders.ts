@@ -197,7 +197,19 @@ async function orderIdForPaymentIntent(paymentIntent: string | null | undefined)
 export async function markRefunded(charge: Stripe.Charge) {
   const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
   const orderId = await orderIdForPaymentIntent(pi);
-  if (!orderId) return;
+  if (!orderId) {
+    const { data: upgraded } = await supabaseAdmin().from("orders").select("id").eq("upgrade_payment_intent", pi ?? "").maybeSingle();
+    if (upgraded) {
+      await logEvent(upgraded.id, "stripe", "upgrade_refunded", { amount_refunded: charge.amount_refunded });
+      await notifyAdmin({
+        key: `upgrade-refund:${charge.id}:${charge.amount_refunded}`,
+        orderId: upgraded.id,
+        subject: "Upgrade payment refunded",
+        lines: ["The upgrade payment was refunded. The order is still marked Expert Reviewed; change it by hand if needed."],
+      });
+    }
+    return;
+  }
   const full = charge.amount_refunded >= charge.amount;
   if (full) {
     await supabaseAdmin()

@@ -27,6 +27,8 @@ export type ReportMeta = {
   professionallyReviewed: boolean;
   /** Brian's signature PNG, drawn on the Reviewer's statement of a reviewed Expert report. */
   signaturePng?: Uint8Array | null;
+  /** Brian's own written notes on the issues that matter most (Expert reports only). */
+  reviewerNotes?: string | null;
 };
 
 type Cite = (pages: number[], max?: number) => string;
@@ -252,7 +254,7 @@ export function scopeText(
     meta.tier === "expert" && meta.professionallyReviewed
       ? `${founder.name} reviewed and verified the findings, the financial analysis and this report before delivery (section 21).`
       : meta.professionallyReviewed
-        ? `Before delivery, ${founder.name} checked the key figures, special levies and Top Findings against their source pages (section 21). A Standard Review does not receive the full professional review of an Expert Review; you can upgrade with full credit for what you paid.`
+        ? `Before delivery, ${founder.name} checked the key figures, special levies and Top Findings against their source pages (section 21). A Standard Review does not receive the full professional review of an Expert Review.`
         : "This Standard report was produced by the Condo Wise Guys review process and was not checked by a person before delivery (section 21).";
   return [
     [
@@ -372,6 +374,8 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
     L.tagged(`${areaName[area]}. ${r.why}${r.refs.length ? ` See section ${r.refs.join(", ")}.` : ""}`, TAG[r.rating], "", 68, 9.5);
   }
   L.text(`${RATING_LEGEND.red}  ${RATING_LEGEND.amber}  ${RATING_LEGEND.green}`, { size: 7.5, color: MUTED, gap: 4 });
+  const notes = reviewedExpert ? (meta.reviewerNotes ?? "").replace(/\s+/g, " ").trim() : "";
+  if (notes) L.box("Reviewer's notes", `${notes}  (${founder.name}, ${founder.designations})`);
 
   // ---------------------------------------------------------------- 3. Executive summary
   L.heading(H_(3));

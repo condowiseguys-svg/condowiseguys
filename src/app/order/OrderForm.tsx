@@ -17,7 +17,8 @@ export function OrderForm({
   testMode,
 }: {
   tiers: TierOption[];
-  rushPrice: string;
+  /** Null hides the Rush option (no Rush price is set). */
+  rushPrice: string | null;
   initialTier: string;
   testMode: boolean;
 }) {
@@ -63,13 +64,15 @@ export function OrderForm({
             </label>
           ))}
         </div>
-        <label className="mt-4 flex items-start gap-3 text-sm text-slate-700">
-          <input type="checkbox" name="rush" className="mt-1 h-4 w-4" />
-          <span>
-            <span className="font-medium">Add Rush</span> ({rushPrice}): front of the queue for tight
-            subject-removal deadlines.
-          </span>
-        </label>
+        {rushPrice && (
+          <label className="mt-4 flex items-start gap-3 text-sm text-slate-700">
+            <input type="checkbox" name="rush" className="mt-1 h-4 w-4" />
+            <span>
+              <span className="font-medium">Add Rush</span> ({rushPrice}): front of the queue for tight
+              subject-removal deadlines.
+            </span>
+          </label>
+        )}
       </fieldset>
 
       <fieldset className="space-y-4">

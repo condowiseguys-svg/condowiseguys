@@ -11,6 +11,7 @@ import {
   rerunProcessing,
   resolveIssue,
   retryDelivery,
+  saveReviewerNotes,
   uploadReport,
 } from "../../actions";
 import { STATUS_LABEL, money, when } from "../../format";
@@ -105,7 +106,8 @@ export default async function AdminOrderPage({
             {order.unit_number ? `Unit ${order.unit_number} · ` : ""}
             {order.strata_plan ? `${order.strata_plan} · ` : ""}
             {tier?.name}
-            {order.rush ? " + Rush" : ""} · {money(order.amount_cents)} · order {order.id.slice(0, 8)}
+            {order.rush ? " + Rush" : ""} · {money(order.amount_cents)}
+            {order.upgraded_at ? ` (upgraded from Standard, + ${money(order.upgrade_amount_cents ?? 0)})` : ""} · order {order.id.slice(0, 8)}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             {order.buyer_name} · {order.buyer_email}
@@ -204,6 +206,30 @@ export default async function AdminOrderPage({
           </details>
         )}
       </Card>
+
+      {order.tier === "expert" && canApprove && (
+        <Card title="Reviewer's notes">
+          <p className="text-sm text-slate-600">
+            A few lines in your own words on the issues that matter most. They appear in a box under the overall
+            assessment (section 2) of the Expert report, with your name and designations. Saving redraws the
+            current draft with the notes; the rest of the report stays exactly as it is.
+          </p>
+          <form
+            action={saveReviewerNotes.bind(null, id, (versions.data ?? []).find((v) => v.status === "draft")?.id ?? null)}
+            className="mt-3 flex flex-col gap-2"
+          >
+            <textarea
+              name="reviewer_notes"
+              rows={5}
+              maxLength={1500}
+              defaultValue={order.reviewer_notes ?? ""}
+              className="w-full rounded-lg border border-slate-300 p-2 text-sm"
+              placeholder="e.g. The 2027 roof estimate looks low for a building of this size and age; ask whether council has a current quote."
+            />
+            <button className={`${secondary} self-start`}>Add notes to the report</button>
+          </form>
+        </Card>
+      )}
 
       <Card title="Report versions">
         {(versions.data ?? []).length === 0 && <p className="text-sm text-slate-500">No report yet.</p>}
