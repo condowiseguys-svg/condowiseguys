@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { MARKETING_CONSENT_TEXT } from "@/lib/site";
+import { MARKETING_CONSENT_TEXT, reviewTerms } from "@/lib/site";
 import { createOrder, type OrderFormState } from "./actions";
 
 type TierOption = { id: string; name: string; turnaround: string; price: string };
@@ -124,13 +124,31 @@ export function OrderForm({
         </div>
       </fieldset>
 
+      <section aria-labelledby="terms-heading" className="rounded-xl border-2 border-navy-900 bg-slate-50 p-5">
+        <h2 id="terms-heading" className="text-lg font-semibold text-navy-900">
+          4. Please read before you pay
+        </h2>
+        <ol className="mt-3 space-y-3 text-base leading-7 text-slate-800">
+          {reviewTerms.points.map((p, i) => (
+            <li key={p.title}>
+              <span className="font-semibold text-navy-900">
+                {i + 1}. {p.title}.
+              </span>{" "}
+              {p.text}
+            </li>
+          ))}
+        </ol>
+        <label className="mt-4 flex items-start gap-3 text-base font-medium text-navy-900">
+          <input type="checkbox" name="accept_terms" required className="mt-1.5 h-5 w-5" />
+          <span>I have read these terms and I accept them.</span>
+        </label>
+        <input type="hidden" name="terms_version" value={reviewTerms.version} />
+      </section>
+
       <label className="flex items-start gap-3 text-sm text-slate-700">
         <input type="checkbox" name="agree" required className="mt-1 h-4 w-4" />
         <span>
-          I understand the report is a review of the strata documents I provide, and nothing else.
-          It is not a physical, home or structural inspection, not a mould or environmental
-          inspection, and not legal advice or an appraisal, and it relies on the documents being
-          accurate and complete. I agree that Condo Wise Guys may use my information and
+          I agree that Condo Wise Guys may use my information and
           documents to prepare my review, and that they may be processed and stored in Canada and
           the United States by its service providers, as described in the{" "}
           <a href="/privacy" target="_blank" className="underline">

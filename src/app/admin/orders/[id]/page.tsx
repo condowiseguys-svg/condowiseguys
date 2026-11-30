@@ -112,6 +112,7 @@ export default async function AdminOrderPage({
           <p className="mt-1 text-sm text-slate-600">
             {order.buyer_name} · {order.buyer_email}
             {order.buyer_phone ? ` · ${order.buyer_phone}` : ""}
+            {order.terms_accepted_at ? ` · accepted terms v${order.terms_version} on ${when(order.terms_accepted_at)}` : ""}
             {order.subject_removal_date ? ` · subject removal ${order.subject_removal_date}` : ""}
           </p>
         </div>

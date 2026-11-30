@@ -34,6 +34,33 @@ export const reviewScope = {
 };
 
 /**
+ * The terms the buyer must accept, with a required tick-box, before paying. Shown in full and in
+ * plain words on the order form (not in fine print), and the version accepted is saved on the
+ * order with the time. Change the version whenever the wording changes.
+ */
+export const reviewTerms = {
+  version: "2026-11-30",
+  points: [
+    {
+      title: "Documents only",
+      text: "The review covers only the strata documents you provide. We do not visit, view or inspect the property, and the review relies on those documents being accurate and complete.",
+    },
+    {
+      title: "Not an appraisal or an inspection",
+      text: "It is not an appraisal or valuation, not a home, building, structural or environmental inspection, and not legal or financial advice.",
+    },
+    {
+      title: "Liability limited to the fee",
+      text: "If anything in the review is wrong or missing, the most Condo Wise Guys will be responsible for is the fee you paid for that review.",
+    },
+    {
+      title: "For you only",
+      text: "The report is for the buyer named on this order. You may share it with your lawyer, notary, realtor or lender, but no one else may rely on it.",
+    },
+  ],
+};
+
+/**
  * The free Condo Buyers Guide. The PDF lives in public/guides; replace that file to publish a new
  * edition (source: project files, condo-buyers-guide/). It is a free download on /buyers-guide and
  * goes with every delivered report.

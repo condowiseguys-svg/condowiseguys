@@ -8,7 +8,7 @@ import { logEvent } from "@/lib/ops/events";
 import { isStripeTestMode } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { orderRateLimit } from "@/lib/rate-limit";
-import { orderPriceCents, tiers } from "@/lib/site";
+import { orderPriceCents, reviewTerms, tiers } from "@/lib/site";
 
 export type OrderFormState = { error?: string };
 
@@ -38,6 +38,8 @@ export async function createOrder(_prev: OrderFormState, form: FormData): Promis
     return { error: "Please fill in your name, email and the property address." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return { error: "Please enter a valid email." };
   if (subjectDate && !/^\d{4}-\d{2}-\d{2}$/.test(subjectDate)) return { error: "Please check the date." };
+  if (form.get("accept_terms") !== "on")
+    return { error: "Please read the terms in section 4 and tick the box to accept them." };
   if (form.get("agree") !== "on")
     return { error: "Please tick the box to confirm the terms and the privacy policy." };
 
@@ -63,6 +65,10 @@ export async function createOrder(_prev: OrderFormState, form: FormData): Promis
       subject_removal_date: subjectDate || null,
       notes: text(form, "notes", 2000) || null,
       listing: text(form, "listing", 500) || null,
+      // The buyer ticked the box accepting the terms shown on the form (scope, not an appraisal
+      // or inspection, liability limited to the fee, for the named buyer only).
+      terms_version: reviewTerms.version,
+      terms_accepted_at: new Date().toISOString(),
     })
     .select("id, upload_token")
     .single();
@@ -74,6 +80,7 @@ export async function createOrder(_prev: OrderFormState, form: FormData): Promis
   }
 
   await logEvent(order.id, "buyer", "order_created", { tier: tier.id, rush, amount_cents: amount });
+  await logEvent(order.id, "buyer", "terms_accepted", { version: reviewTerms.version, points: reviewTerms.points.map((p) => p.title) });
   if (form.get("marketing_consent") === "on")
     await recordMarketingConsent({ orderId: order.id, email: buyerEmail, name: buyerName, source: "order_form" });
   let paymentUrl: string;
