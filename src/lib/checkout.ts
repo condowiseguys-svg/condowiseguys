@@ -19,6 +19,11 @@ function gstLine(netCents: number) {
   };
 }
 
+/** Paid, or nothing to pay because a promotion code covered the whole amount. */
+export function sessionSettled(session: { payment_status: string }) {
+  return session.payment_status === "paid" || session.payment_status === "no_payment_required";
+}
+
 /** Creates a Stripe Checkout session for an order and saves its id. Returns the payment URL. */
 export async function startCheckout(order: {
   id: string;
@@ -33,6 +38,8 @@ export async function startCheckout(order: {
   const base = siteUrl();
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
+    // Brian's discount and free-report codes, created in the Stripe dashboard (Products > Coupons).
+    allow_promotion_codes: true,
     customer_email: order.buyer_email,
     client_reference_id: order.id,
     metadata: { order_id: order.id },
@@ -73,6 +80,8 @@ export async function startUpgradeCheckout(
   const base = siteUrl();
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
+    // Brian's discount and free-report codes, created in the Stripe dashboard (Products > Coupons).
+    allow_promotion_codes: true,
     customer_email: order.buyer_email,
     client_reference_id: order.id,
     metadata: { order_id: order.id, kind: "upgrade" },
