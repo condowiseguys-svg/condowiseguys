@@ -66,7 +66,7 @@ export const ReportSchema = z.object({
       "Section 1. A concise, factual description of 80 to 150 words in the style of an appraisal or depreciation report: address, the location and its setting (neighbourhood, municipality, what is nearby), type of development, approximate age or year built, number of buildings and strata lots, general characteristics and common facilities. Use the strata documents and the location research; never guess, and leave out what neither source confirms. Neutral; not a condition assessment, and no reference to value, price or the market.",
     ),
   report_info: z.object({
-    newest_document: z.string().describe("The newest dated document in the package and its date, e.g. 'council minutes April 14, 2026'"),
+    newest_document: z.string().describe("The newest dated strata document and its date, as one short phrase with no full stop, e.g. 'Form B dated May 27, 2026'. Mention nothing else here"),
     newest_document_age: z.string().describe("Its age on today's date, e.g. '7 months old'"),
     depreciation_report: z.string().describe("Author and date of the newest depreciation report, or 'none in package'"),
     management: z.string().describe("'Professionally managed' or 'Self-managed'; do not name individual managers"),
@@ -206,7 +206,7 @@ You receive the order, the list of documents in the package, and reviewers' note
 
 The report always has the same 21 sections, in this order:
 ${SECTION_TITLES.map((t, i) => `${i + 1}. ${t}`).join("\n")}
-Never leave a section out. Where a section has no material findings, say briefly what was reviewed and that no material concerns were identified, or name the limitation from missing documents. Say each fact once in its best place and point to it elsewhere by section number ("see 11"); do not repeat the same finding in several sections without adding value.
+Never leave a section out. Where a section has no material findings, say briefly what was reviewed and that no material concerns were identified, or name the limitation from missing documents. Say each fact once in its best place and point to it elsewhere by section number ("see section 11"; for the list of document conflicts, "see 'Where the documents disagree' in section 15"); do not repeat the same finding in several sections without adding value.
 
 Rules:
 - Use only facts in the notes. Never invent numbers, dates, page references, quotations or building details. Keep the page numbers from the notes.

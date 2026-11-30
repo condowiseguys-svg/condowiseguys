@@ -49,6 +49,8 @@ export type DerivedMetrics = {
   coverage3yr: number | null;
   forecast10yrPerLot: number | null;
   forecast10yr: number | null;
+  /** Forecast spending over the next (up to) 10 forecast years, with the years it actually covers. */
+  forecastLong: { from: number; to: number; amount: number } | null;
   lotMonthlyCrfNow: number | null;
   lotMonthlyCrfRecommended: number | null;
   feeIfRecommended: number | null;
@@ -75,6 +77,7 @@ export function deriveMetrics(f: Figures, todayYear: number): DerivedMetrics {
     : null;
   const next10 = years.filter((y) => y.year < todayYear + 10);
   const forecast10yr = next10.length ? next10.reduce((a, y) => a + y.amount, 0) : null;
+  const forecastLong = next10.length > 3 ? { from: next10[0].year, to: next10[next10.length - 1].year, amount: forecast10yr! } : null;
 
   const contrib = f.annual_crf_contribution?.amount ?? null;
   const lotMonthlyCrfNow = f.monthly_fee_crf_part ?? (share && contrib != null ? (contrib * share) / 12 : null);
@@ -90,6 +93,7 @@ export function deriveMetrics(f: Figures, todayYear: number): DerivedMetrics {
     forecast3yr,
     coverage3yr: crf != null && forecast3yr && forecast3yr.amount > 0 ? crf / forecast3yr.amount : null,
     forecast10yr,
+    forecastLong,
     forecast10yrPerLot: forecast10yr != null && lots ? forecast10yr / lots : null,
     lotMonthlyCrfNow,
     lotMonthlyCrfRecommended,
