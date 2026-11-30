@@ -132,7 +132,15 @@ export type Tier = {
   highlight?: boolean;
 };
 
-// Prices in CAD before GST (Brian, Nov 30 2026).
+/**
+ * GST is charged and mentioned only once Brian is registered: set GST_NUMBER (in Vercel and in
+ * Trigger.dev) to switch it on. Until then he is a small supplier and prices are GST-free.
+ */
+export function gstRegistered() {
+  return !!process.env.GST_NUMBER?.trim();
+}
+
+// Prices in CAD, before GST if GST applies (Brian, Nov 30 2026).
 const STANDARD_PRICE = 149;
 const EXPERT_PRICE = 349;
 

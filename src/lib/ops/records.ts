@@ -1,5 +1,5 @@
 import { hasMarketingConsent } from "@/lib/marketing";
-import { buyersGuide, founder, site, sisterCompany, sisterLink, upgradePriceCents } from "@/lib/site";
+import { buyersGuide, founder, gstRegistered, site, sisterCompany, sisterLink, upgradePriceCents } from "@/lib/site";
 import { DOCUMENTS_BUCKET, RECORDS_BUCKET, supabaseAdmin } from "@/lib/supabase/admin";
 import { emailHtml, escapeHtml, sendEmailOnce } from "./email";
 import { logEvent, raiseIssue } from "./events";
@@ -286,7 +286,7 @@ export async function deliverReport(orderId: string) {
   const upgradeSentence =
     upgradeCents === null
       ? ""
-      : `Want ${founder.name}'s full professional review and signed certification? Upgrade to Expert Reviewed for $${(upgradeCents / 100).toFixed(0)} plus GST (what you paid is credited)`;
+      : `Want ${founder.name}'s full professional review and signed certification? Upgrade to Expert Reviewed for $${(upgradeCents / 100).toFixed(0)}${gstRegistered() ? " plus GST" : ""} (what you paid is credited)`;
   const upgradeHtml = upgradeSentence ? [`${escapeHtml(upgradeSentence)}: <a href="${upgradeUrl}">upgrade here</a>.`] : [];
   const upgradeText = upgradeSentence ? `\n\n${upgradeSentence}: ${upgradeUrl}` : "";
   const result = await sendEmailOnce({

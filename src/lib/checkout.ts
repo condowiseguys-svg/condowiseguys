@@ -1,22 +1,29 @@
 import "server-only";
 import { siteUrl } from "@/lib/config";
 import { stripe } from "@/lib/stripe";
-import { rushAddOn, tiers } from "@/lib/site";
+import { gstRegistered, rushAddOn, tiers } from "@/lib/site";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-/** GST at 5% on every sale (Brian, Nov 30 2026). GST_NUMBER, if set, is shown on the GST line. */
+/** GST at 5%, charged only once Brian is registered (GST_NUMBER set; see gstRegistered). */
 export const GST_RATE = 0.05;
 
-function gstLine(netCents: number) {
+/** The GST rate that applies now: 5% when registered, otherwise none. */
+export function gstRate() {
+  return gstRegistered() ? GST_RATE : 0;
+}
+
+/** The GST line for Checkout, with the registration number, or nothing when not registered. */
+function gstLines(netCents: number) {
   const number = process.env.GST_NUMBER?.trim();
-  return {
+  if (!number) return [];
+  return [{
     quantity: 1,
     price_data: {
       currency: "cad",
       unit_amount: Math.round(netCents * GST_RATE),
-      product_data: { name: "GST (5%)", ...(number ? { description: `GST registration ${number}` } : {}) },
+      product_data: { name: "GST (5%)", description: `GST registration ${number}` },
     },
-  };
+  }];
 }
 
 /** Paid, or nothing to pay because a promotion code covered the whole amount. */
@@ -55,7 +62,7 @@ export async function startCheckout(order: {
           },
         },
       },
-      gstLine(order.amount_cents),
+      ...gstLines(order.amount_cents),
     ],
     success_url: `${base}/order/${order.id}/upload?token=${order.upload_token}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/order/${order.id}/upload?token=${order.upload_token}&cancelled=1`,
@@ -97,7 +104,7 @@ export async function startUpgradeCheckout(
           },
         },
       },
-      gstLine(amountCents),
+      ...gstLines(amountCents),
     ],
     success_url: `${base}/order/${order.id}/done?token=${order.upload_token}&upgraded=1&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/order/${order.id}/done?token=${order.upload_token}&upgrade_cancelled=1`,

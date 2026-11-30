@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { RiskBadge, type Risk } from "@/components/RiskBadge";
-import { buyersGuide, formatPrice, founder, rushAddOn, sisterCompany, sisterLink, tiers } from "@/lib/site";
+import { buyersGuide, formatPrice, founder, gstRegistered, rushAddOn, sisterCompany, sisterLink, tiers } from "@/lib/site";
 
 const previewFindings: { text: string; risk: Risk }[] = [
   {
@@ -252,7 +252,7 @@ export default function Home() {
             Pricing
           </h2>
           <p className="mt-3 text-slate-600">
-            One price per property, in Canadian dollars, plus GST.
+            One price per property, in Canadian dollars{gstRegistered() ? ", plus GST" : ""}.
           </p>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {tiers.map((t) => (
