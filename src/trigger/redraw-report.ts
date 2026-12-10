@@ -1,6 +1,7 @@
 import { task } from "@trigger.dev/sdk";
 import { redrawDraft } from "@/lib/analysis/pipeline";
 import { raiseIssue } from "@/lib/ops/events";
+import { failureHint } from "@/lib/ops/notify";
 
 /**
  * Redraws an Expert draft after Brian adds his reviewer's notes. Every analysis step is read
@@ -18,8 +19,12 @@ export const redrawReportTask = task({
     await raiseIssue({
       orderId: payload.orderId,
       kind: "processing_failed",
-      message: `Adding your notes to the report failed: ${error instanceof Error ? error.message : String(error)}`.slice(0, 500),
+      message: `${failureHint(errorText(error))}Adding your notes to the report failed: ${errorText(error)}`.slice(0, 500),
       dedupeKey: `redraw-failed:${payload.versionId}:${payload.key}`,
     });
   },
 });
+
+function errorText(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}

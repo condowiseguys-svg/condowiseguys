@@ -1,3 +1,4 @@
+import { adminEmail } from "@/lib/ops/notify";
 import { supabaseAdmin, supabaseOrigin, DOCUMENTS_BUCKET, RECORDS_BUCKET } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -111,6 +112,14 @@ async function runChecks(): Promise<Check[]> {
     name: "Daily deletion job",
     ok: !!process.env.CRON_SECRET,
     detail: process.env.CRON_SECRET ? "CRON_SECRET is set" : "Add CRON_SECRET in Vercel so the daily job can run",
+  });
+  const resend = Boolean(process.env.RESEND_API_KEY || process.env.resend_api_key);
+  checks.push({
+    name: "Problem alerts",
+    ok: resend,
+    detail: resend
+      ? `failed or stuck orders are emailed to ${adminEmail()} (checked every 30 minutes, plus a daily backup)`
+      : "RESEND_API_KEY is missing in Vercel, so alerts can't be emailed",
   });
   return checks;
 }

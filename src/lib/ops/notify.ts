@@ -36,3 +36,21 @@ export async function notifyAdmin(n: { key: string; orderId: string; subject: st
     console.error("admin notification failed", n.key, err);
   }
 }
+
+/**
+ * Plain-language cause for the failures Brian can fix himself, put in front of the technical
+ * error in the alert email. Empty when the error isn't one of these.
+ */
+export function failureHint(message: string) {
+  const m = message.toLowerCase();
+  if (/credit balance|usage limit|spend limit|billing/.test(m) && /anthropic|api|credit|usage/.test(m)) {
+    return "Likely cause: the Anthropic spending limit was reached or the credit balance is low. Raise it at platform.claude.com (Settings > Limits or Billing), then press Re-run processing. ";
+  }
+  if (/invalid x-api-key|authentication_error|api key/.test(m)) {
+    return "Likely cause: the Anthropic API key has expired or was changed. Make a new key and update ANTHROPIC_API_KEY in Trigger.dev (Production), then press Re-run processing. ";
+  }
+  if (/overloaded|529|rate limit|rate_limit/.test(m)) {
+    return "Likely cause: Anthropic was busy. Press Re-run processing in a few minutes. ";
+  }
+  return "";
+}

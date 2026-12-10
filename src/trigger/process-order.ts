@@ -3,6 +3,7 @@ import { draftReport, routeDraft } from "@/lib/analysis/pipeline";
 import { riskSummary } from "@/lib/analysis/compose";
 import { recordCost } from "@/lib/ops/costs";
 import { logEvent, raiseIssue } from "@/lib/ops/events";
+import { failureHint } from "@/lib/ops/notify";
 import { runDocumentChecks } from "@/lib/ops/processing";
 import { deliverReportTask } from "./deliver-report";
 
@@ -64,7 +65,7 @@ export const processOrderTask = task({
     await raiseIssue({
       orderId: payload.orderId,
       kind: "processing_failed",
-      message: `Processing failed after retries: ${error instanceof Error ? error.message : String(error)}`.slice(0, 500),
+      message: `${failureHint(errorText(error))}Processing failed after retries: ${errorText(error)}`.slice(0, 500),
       dedupeKey: `processing-failed:${ctx.run.id}`,
     });
   },
@@ -81,4 +82,8 @@ async function recordRunCost(orderId: string, runId: string) {
     key: `compute:${runId}`,
     units: { durationMs: current.compute.total.durationMs },
   });
+}
+
+function errorText(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
