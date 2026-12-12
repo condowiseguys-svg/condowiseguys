@@ -106,6 +106,12 @@ Do not predict a special levy with certainty unless it has actually been approve
 
 Keep the Executive Summary concise, focused and understandable to a purchaser.
 
+Where the financial position is a serious concern (finances rated RED), the Executive Summary opens with it and it is the first Top Finding. A building may suit every need and still have a financial problem the purchaser must see at once. (Added by Brian A. Hill, December 12, 2026.)
+
+### Lifestyle Check
+
+Right after the Executive Summary, a short lifestyle check gives one rated line for each rule that can decide a purchase on its own: pets (number, size, type), guest stays, balconies and patios, barbecues, long-term rentals, short-term rentals, renovations (what needs approval), parking (how many stalls, their numbers, underground or surface, how held), storage lockers, age restrictions and smoking. Where the documents do not address a topic, say so and suggest confirming with the strata manager. Section 6 keeps the detail. Where the purchaser plans renovations and the bylaws require approval, Before You Remove Subjects includes asking council for written approval before removing subjects. (Added by Brian A. Hill, December 12, 2026.)
+
 ## Before You Remove Subjects
 
 Identify the most important actions the purchaser should undertake before removing purchase conditions.
@@ -212,7 +218,9 @@ Focus on matters such as:
 
 - Rental restrictions.
 - Short-term rentals.
-- Pets.
+- Pets (number, size and type).
+- Guest stays.
+- Balconies, patios and barbecues.
 - Age restrictions.
 - Smoking.
 - Renovations.

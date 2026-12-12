@@ -1,4 +1,4 @@
-import { ANALYSIS_IDS, worstRating, type Report } from "./compose";
+import { ANALYSIS_IDS, LIFESTYLE_TOPICS, worstRating, type Report } from "./compose";
 
 /**
  * Automated checks on a written report: the parts of the Final Quality Control list in
@@ -52,6 +52,20 @@ export function checkReport(report: Report, notesText: string, missing: string[]
   if (report.red_flags.length !== 20) problems.push(`red_flags has ${report.red_flags.length} rows; it needs all 20`);
   if (!report.executive_summary.length) problems.push("the executive summary is empty");
   if (!report.before_you_remove_subjects.length) problems.push("section 4 (before you remove subjects) is empty");
+
+  // The lifestyle check after section 3 (Brian, December 12, 2026): every topic, once.
+  const lifestyle = report.lifestyle_check ?? [];
+  const missingTopics = LIFESTYLE_TOPICS.filter(([id]) => !lifestyle.some((r) => r.topic === id)).map(([, label]) => label);
+  if (missingTopics.length) problems.push(`the lifestyle check is missing: ${missingTopics.join(", ")}; give one row for every topic`);
+
+  // A serious financial concern leads the report (Brian, December 12, 2026).
+  if (report.overall.areas.find((a) => a.area === "finances")?.rating === "red") {
+    const first = report.top_findings[0];
+    if (first && (first.rating !== "red" || !["7", "8", "11", "12"].includes(String(first.ref).trim())))
+      problems.push("finances are rated RED, so the first top finding must be the financial concern (rated RED, detail in section 7, 8, 11 or 12)");
+    if (report.executive_summary[0] && !/\b(?:levy|levies|reserve|CRF|fund|funding|financ\w*|deficit|shortfall|fees?|borrow\w*|loan)\b/i.test(report.executive_summary[0]))
+      problems.push("finances are rated RED, so the executive summary must open with the financial position");
+  }
 
   // 5. The overall rating is consistent with the findings.
   const worstArea = worstRating(report.overall.areas.map((a) => a.rating));

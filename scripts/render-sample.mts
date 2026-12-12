@@ -81,6 +81,20 @@ const report: Report = {
     "The reserve fund of $2,082,521 covers only a small part of that work. Under current funding the depreciation report projects special levies in each of 2026, 2027 and 2028; under its higher-contribution scenarios, fees would rise sharply instead. No levy for this work had been approved as of April 2026, and the 2026 AGM results are not in the package.",
     "The 2025/26 operating year was running a deficit, membrane leaks recur across the complex, and the $75,000 water damage deductible can be charged to an owner. In the building's favour: concrete rainscreen construction, a current depreciation report and insurance appraisal, broad coverage, stable management, and no work orders or arrears for this lot.",
   ],
+  // Illustrative rows for checking the layout of the lifestyle check; not verified against the package.
+  lifestyle_check: [
+    { topic: "pets", says: "Up to two pets (dogs or cats) allowed; dogs must be leashed on common property.", rating: "green", pages: [22] },
+    { topic: "guests", says: "Not addressed in the documents provided; confirm with the strata manager.", rating: "amber", pages: [] },
+    { topic: "balconies_patios", says: "No hot tubs, enclosures or storage on balconies; plants must not drain onto units below.", rating: "green", pages: [27] },
+    { topic: "barbecues", says: "Electric and natural gas barbecues allowed; propane and charcoal are not.", rating: "green", pages: [28] },
+    { topic: "long_term_rentals", says: "Permitted. BC law has voided strata rental bans since November 2022.", rating: "green", pages: [] },
+    { topic: "short_term_rentals", says: "Rentals under 30 days are prohibited by bylaw, and Vancouver limits them to a host's principal residence.", rating: "green", pages: [24] },
+    { topic: "renovations", says: "Council's written approval is required for flooring, plumbing and electrical work, with an indemnity agreement.", rating: "green", pages: [30, 31] },
+    { topic: "parking", says: "One underground stall (451), held by lease assignment; the strata will not warrant it without the original agreement.", rating: "amber", pages: [3] },
+    { topic: "storage", says: "No storage locker is shown for this lot on the Form B.", rating: "amber", pages: [3] },
+    { topic: "age", says: "No age restriction.", rating: "green", pages: [3] },
+    { topic: "smoking", says: "Smoking and vaping are banned in units, on balconies and on common property.", rating: "green", pages: [25] },
+  ],
   before_you_remove_subjects: [
     { action: "Obtain the 2026 AGM minutes, any SGM minutes and the 2026/27 budget.", why: "They show whether a levy or fee increase was approved after April 2026", ref: "8" },
     { action: "Ask your lawyer or notary to obtain the Legal Disclosure the Form B refers to.", why: "The Form B says proceedings exist but the disclosure is missing", ref: "9" },
