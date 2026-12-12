@@ -46,6 +46,26 @@ export type AnalysisId = (typeof ANALYSIS_IDS)[number];
 const ANALYSIS_SECTION: Record<AnalysisId, number> = { bylaws: 6, financial: 11, depreciation: 12, minutes: 13, insurance: 14, other: 15 };
 export const analysisSection = (id: AnalysisId) => ANALYSIS_SECTION[id];
 
+/**
+ * The lifestyle check after the Executive Summary (Brian, December 12, 2026): the rules that can
+ * decide a purchase on their own, shown early so the purchaser sees them before the finances.
+ */
+export const LIFESTYLE_TOPICS = [
+  ["pets", "Pets"],
+  ["guests", "Guest stays"],
+  ["balconies_patios", "Balconies and patios"],
+  ["barbecues", "Barbecues"],
+  ["long_term_rentals", "Long-term rentals"],
+  ["short_term_rentals", "Short-term rentals"],
+  ["renovations", "Renovations"],
+  ["parking", "Parking"],
+  ["storage", "Storage"],
+  ["age", "Age restrictions"],
+  ["smoking", "Smoking and cannabis"],
+] as const;
+export type LifestyleTopic = (typeof LIFESTYLE_TOPICS)[number][0];
+const LIFESTYLE_IDS = LIFESTYLE_TOPICS.map(([id]) => id) as [LifestyleTopic, ...LifestyleTopic[]];
+
 export const Rating = z.enum(["red", "amber", "green"]);
 export type RatingValue = z.infer<typeof Rating>;
 const Evidence = z.enum(["documented", "interpretation"]);
@@ -90,6 +110,16 @@ export const ReportSchema = z.object({
     .describe(
       "Section 3. Two to four short paragraphs, about 220 words in total, in plain language: the overall financial and administrative position, significant capital expenditures against reserves, levies or funding shortfalls, material insurance, legal or building matters, and the important uncertainties. Not a repeat of the Top Findings list.",
     ),
+  lifestyle_check: z
+    .array(
+      z.object({
+        topic: z.enum(LIFESTYLE_IDS),
+        says: z.string().describe("What the documents say for this lot, in one or two short plain sentences, e.g. 'Two pets allowed, dogs up to 15 kg; council approval needed.'"),
+        rating: Rating,
+        pages: z.array(z.number()),
+      }),
+    )
+    .describe("Shown right after section 3. Exactly one row for each topic, in this order: " + LIFESTYLE_IDS.join(", ")),
   before_you_remove_subjects: z
     .array(z.object({ action: z.string().describe("A specific action, one sentence"), why: z.string().describe("Why, in one short clause"), ref: Ref }))
     .describe("Section 4. The 3 to 6 most important practical actions before removing subjects, most important first; only actions that arise from this review"),
@@ -221,7 +251,10 @@ Rules:
 - overall: rate each of the three areas by its most serious material matter, and the overall rating is the most serious of the three. Top findings rated red mean the overall rating is red.
 - top_findings: only the most important findings. Do not overload the section.
 - minutes: do not summarize every meeting; identify recurring patterns, unresolved matters and significant events.
-- bylaws: focus on rentals, short-term rentals, pets, age restrictions, smoking, renovations, parking and storage, use restrictions and significant enforcement; explain their practical effect without reproducing them.
+- bylaws: focus on rentals, short-term rentals, pets, guest stays, balconies and patios, barbecues, age restrictions, smoking, renovations, parking and storage, use restrictions and significant enforcement; explain their practical effect without reproducing them.
+- lifestyle_check: a quick check, placed right after the Executive Summary, of the rules that can decide a purchase on their own. One row per topic, in plain words, with the pages; section 6 keeps the detail. Rentals: long-term rental bans in strata bylaws have no effect in BC since November 2022, so say long-term rentals are permitted (noting any filed bylaw that still claims otherwise); for short-term rentals give the strata's bylaw and the provincial or municipal rules from the location research (no package pages for those). Age: only a 55+ restriction has effect. Parking and storage: how many stalls and lockers go with this lot, their numbers, underground or surface, and how they are held. Renovations: what needs written approval. Rating: green = the documents state the rule and nothing conflicts with the buyer's notes; amber = the documents do not address it, it is unclear, the stall or locker is only assigned by council, or the rule is unusually restrictive or shifts costs to the owner (say "Not addressed in the documents provided; confirm with the strata manager" when nothing is found); red = it conflicts with plans stated in the buyer's notes, or the bylaws needed to check it were not provided.
+- Financial concern first: when the finances area is rated red, open the Executive Summary with the financial position in plain words (what is approved, what is projected, and roughly what it could mean for this lot), and make it the first Top Finding. A building may suit every need yet have a serious financial problem, and the purchaser must see it at once.
+- Renovations before subjects: when the buyer's notes mention renovating (or a kitchen, bathroom, flooring or other alteration) and the bylaws require council approval, include in before_you_remove_subjects an action to ask council for written approval of the planned work, or at least confirm what approval needs, before removing subjects.
 - insurance: name what the purchaser should confirm with their insurance broker. Do not give insurance advice or assume the purchaser's policy covers a strata deductible.
 - legal: say what is documented and what remains unknown. Do not speculate about outcomes or give legal advice.
 - documents_to_request: only from the not-found list, or where the notes clearly show something important is missing or out of date, with why it matters. Check package contents by what each document is, not what its file is called. A missing document does not mean there is a problem: describe it as not found in the documents provided, never as something the seller failed to provide.
@@ -359,11 +392,12 @@ const STAGES = [
   {
     id: "highlights",
     name: "highlights",
-    parts: "property_description, overall, executive_summary, before_you_remove_subjects, top_findings and levy_comment (sections 1 to 5 and the comment in section 8), drawn from the parts already written",
+    parts: "property_description, overall, executive_summary, lifestyle_check, before_you_remove_subjects, top_findings and levy_comment (sections 1 to 5, the lifestyle check after section 3, and the comment in section 8), drawn from the parts already written and the reviewers' notes",
     schema: ReportSchema.pick({
       property_description: true,
       overall: true,
       executive_summary: true,
+      lifestyle_check: true,
       before_you_remove_subjects: true,
       top_findings: true,
       levy_comment: true,

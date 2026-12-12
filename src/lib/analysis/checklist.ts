@@ -102,7 +102,7 @@ export const REVIEW_GROUPS: ReviewGroup[] = [
     id: "form_b",
     title: "Form B and the strata lot",
     types: ["form_b", "form_j", "strata_plan"],
-    checks: `- Go through the Form B line by line, using its own item numbers or letters: monthly strata fee for this lot, amounts the seller owes the strata, agreements to sell or lease common property, bylaw amendments not yet filed, resolutions passed by 3/4 vote not yet filed, any approved or proposed special levy (amount and this lot's share), any amounts the strata has committed to spend from the contingency reserve fund (CRF), CRF balance, court or Civil Resolution Tribunal (CRT) actions, notices or work orders from a government authority, parking and storage allocated to this lot, depreciation report on file, electrical planning report on file, age restrictions, and anything attached. The rental item was repealed on November 24, 2022 and Form J is no longer needed for a purchase decision: do not flag either as missing.
+    checks: `- Go through the Form B line by line, using its own item numbers or letters: monthly strata fee for this lot, amounts the seller owes the strata, agreements to sell or lease common property, bylaw amendments not yet filed, resolutions passed by 3/4 vote not yet filed, any approved or proposed special levy (amount and this lot's share), any amounts the strata has committed to spend from the contingency reserve fund (CRF), CRF balance, court or Civil Resolution Tribunal (CRT) actions, notices or work orders from a government authority, parking stalls and storage lockers allocated to this lot (how many, their numbers, underground or surface where stated, and how each is held), depreciation report on file, electrical planning report on file, age restrictions, and anything attached. The rental item was repealed on November 24, 2022 and Form J is no longer needed for a purchase decision: do not flag either as missing.
 - If an item refers to an attachment (e.g. a Legal Disclosure), look for it in the package, including scanned pages, and say where it is.
 - Note the date of the Form B. A Form B more than a few weeks old may be out of date.
 - Find this strata lot's unit entitlement and the total unit entitlement of the strata (Schedule of Unit Entitlement or Form B attachments), so levies can be estimated for the lot. Report both numbers if found.
@@ -173,16 +173,22 @@ export const REVIEW_GROUPS: ReviewGroup[] = [
     types: ["bylaws_rules"],
     checks: `- Rentals: since November 2022, BC strata bylaws that prohibit or limit rentals have no effect (bylaws restricting short-term rentals under 30 days still apply). Report any short-term rental rules.
 - Age: since November 2022, age restrictions other than 55+ have no effect. Report any 55+ restriction.
-- Pets: limits on number, size, or type.
+- Pets: limits on number, size (weight or height), and type, and any approval or registration needed.
+- Guests: how long a guest may stay, how many nights a year, and whether guests must be registered with the strata.
+- Balconies and patios: what may be kept or done there (furniture, planters, hot tubs, enclosures, storage, laundry, satellite dishes).
+- Barbecues: whether they are allowed on balconies and patios, and which kind (natural gas, propane, electric, charcoal).
 - Smoking and cannabis.
 - Insurance deductible chargebacks: whether owners must pay the deductible when damage starts in their unit, and up to what amount.
-- Renovation approvals (especially flooring, plumbing, and electrical), move-in fees, and fines.
-- Use restrictions: home business, parking, storage, EV charging, barbecues, balconies.
+- Renovation approvals (especially flooring, plumbing, and electrical): what needs council's written approval, what the application needs (plans, contractor insurance, an alteration and indemnity agreement), any sound-rating standard for flooring, move-in fees, and fines.
+- Parking: how many stalls go with this lot, their numbers, whether underground, surface or covered, how they are held (limited common property, separate strata lot, or council assignment or licence), and rules on visitor parking, EV charging, and storing vehicles or boats.
+- Storage: whether a locker goes with this lot, its number and how it is held, and any bike room rules.
+- Other use restrictions: home business.
+- Record each of the topics above as a fact with its pages, including the ones the bylaws do not address (say "the bylaws provided do not address guest stays"), so the report can give the purchaser a complete lifestyle check.
 - Whether these appear to be the current consolidated bylaws filed at the Land Title Office, or the Standard Bylaws, and any recent amendments.
 - Repair and maintenance responsibility: which parts of the building (windows, doors, balcony membranes, pipes) the bylaws make owners responsible for.
 - Noise and quiet hours, occupancy limits, move-in fees, and fine amounts.
 - Whether council rules have been ratified at a general meeting.
-- Pets, smoking, rentals, business use and renovation approvals are facts for the buyer to check against their plans: report their practical effect as green findings unless the buyer's notes conflict with them or they shift costs to owners.
+- Pets, guests, balconies, barbecues, smoking, rentals, parking, storage, business use and renovation approvals are facts for the buyer to check against their plans: report their practical effect as green findings unless the buyer's notes conflict with them or they shift costs to owners.
 - Red flags from the buyers guide (Part 9.4), each to be reported if present: a bylaw that conflicts with the buyer's stated plans (pets, renovations, home business, short-term rental income); bylaw amendments passed but not filed, or proposed for the next AGM; frequent fines or bylaw disputes; bylaws placing unusually broad repair or insurance responsibility on owners (windows, balcony membranes, pipes serving other units); outdated rental or age bylaws that the strata still tries to enforce.`,
   },
   {

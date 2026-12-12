@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB }
 import { founder, reviewScope } from "@/lib/site";
 import { DOC_TYPE_LABEL, TOP_RED_FLAGS } from "./checklist";
 import type { Segment } from "./classify";
-import { ANALYSIS_IDS, SECTION_TITLES, analysisSection, byRating, type AnalysisId, type Report } from "./compose";
+import { ANALYSIS_IDS, LIFESTYLE_TOPICS, SECTION_TITLES, analysisSection, byRating, type AnalysisId, type Report } from "./compose";
 import { aboutDollars, deriveMetrics, money, parseDollars } from "./derive";
 import { LOGO_JPEG_BASE64 } from "./logo";
 import { relatedServiceNotes } from "./related-services";
@@ -431,6 +431,15 @@ export async function renderReportPdf(report: Report, segments: Segment[], meta:
   // ---------------------------------------------------------------- 3. Executive summary
   L.heading(H_(3));
   report.executive_summary.forEach((p) => L.text(p, { size: 10.5, gap: 6 }));
+  const lifestyle = LIFESTYLE_TOPICS.flatMap(([id, label]) => {
+    const row = (report.lifestyle_check ?? []).find((x) => x.topic === id);
+    return row ? [{ ...row, label }] : [];
+  });
+  if (lifestyle.length) {
+    L.subheading("Lifestyle check: what the bylaws and rules allow");
+    L.text("Rules that can decide a purchase on their own. Detail in section 6.", { size: 8.5, color: MUTED, gap: 3 });
+    lifestyle.forEach((r) => L.tagged(`${r.label}. ${r.says}`, TAG[r.rating], cite(r.pages)));
+  }
 
   // ---------------------------------------------------------------- 4. Before you remove subjects
   L.heading(H_(4));
