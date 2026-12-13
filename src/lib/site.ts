@@ -1,5 +1,5 @@
 // Central place for business details Brian may want to change.
-// A null price shows "Price coming soon" on the site (the Rush add-on, until Brian prices it).
+// A null price shows "Price coming soon" on the site.
 export const site = {
   name: "Condo Wise Guys",
   domain: "condowiseguys.com",
@@ -209,7 +209,7 @@ export const tiers: Tier[] = [
 
 export const rushAddOn = {
   name: "Rush",
-  priceCad: null as number | null,
+  priceCad: 50 as number | null, // CAD, set by Brian 2026-12-13
   testPriceCad: 50,
   summary: "Moved to the front of the queue for tight subject-removal deadlines.",
 };
