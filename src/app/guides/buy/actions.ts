@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { orderingEnabled } from "@/lib/config";
 import { findProduct } from "@/lib/products-catalog";
 import { startProductCheckout, type ProductOrder } from "@/lib/products";
-import { isStripeTestMode } from "@/lib/stripe";
+import { isStripeTestMode, stripeErrorDetail } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type BuyFormState = { error?: string };
@@ -82,7 +82,7 @@ export async function buyProduct(_prev: BuyFormState, form: FormData): Promise<B
     url = await startProductCheckout(data as ProductOrder);
   } catch (e) {
     console.error("stripe checkout failed (guides)", e);
-    const detail = isStripeTestMode() && e instanceof Error ? ` (${e.message})` : "";
+    const detail = stripeErrorDetail(e);
     return { error: `We could not open the payment page${detail}. Please try again or contact us.` };
   }
   redirect(url);
