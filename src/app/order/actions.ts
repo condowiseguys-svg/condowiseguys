@@ -5,7 +5,7 @@ import { startCheckout } from "@/lib/checkout";
 import { orderingEnabled } from "@/lib/config";
 import { recordMarketingConsent } from "@/lib/marketing";
 import { logEvent } from "@/lib/ops/events";
-import { isStripeTestMode } from "@/lib/stripe";
+import { isStripeTestMode, stripeErrorDetail } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { orderRateLimit } from "@/lib/rate-limit";
 import { orderPriceCents, reviewTerms, tiers } from "@/lib/site";
@@ -88,8 +88,7 @@ export async function createOrder(_prev: OrderFormState, form: FormData): Promis
     paymentUrl = await startCheckout({ ...order, tier: tier.id, rush, amount_cents: amount, buyer_email: buyerEmail, property_address: propertyAddress });
   } catch (e) {
     console.error("stripe checkout failed", e);
-    // In test mode, show Stripe's reason so setup problems are easy to spot.
-    const detail = isStripeTestMode() && e instanceof Error ? ` (${e.message})` : "";
+    const detail = stripeErrorDetail(e);
     return { error: `We saved your order but could not open the payment page${detail}. Please try again or email us.` };
   }
   redirect(paymentUrl);
